@@ -26,7 +26,11 @@ service cloud.firestore {
 
       match /members/{uid} {
         allow read: if member(orgId);
-        allow create, update, delete: if manager(orgId);
+        // The organization owner may create their own first membership record.
+        allow create: if signedIn() && uid == request.auth.uid
+          && get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid
+          || manager(orgId);
+        allow update, delete: if manager(orgId);
       }
 
       match /employees/{employeeId} {
