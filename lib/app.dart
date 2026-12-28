@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
-import 'features/dashboard/dashboard_screen.dart';
+import 'features/auth/auth_gate.dart';
 
 class ManagerApp extends StatelessWidget {
   const ManagerApp({super.key});
@@ -17,7 +17,7 @@ class ManagerApp extends StatelessWidget {
       supportedLocales: const [Locale('ar'), Locale('en')],
       home: const Directionality(
         textDirection: TextDirection.rtl,
-        child: DashboardScreen(),
+        child: AuthGate(),
       ),
     );
   }
