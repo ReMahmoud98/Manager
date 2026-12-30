@@ -90,14 +90,48 @@ class _ReportsScreenState extends State<ReportsScreen> {
       final label = switch (action) {
         'employee.invite.created' => 'إنشاء دعوة موظف',
         'employee.invite.accepted' => 'قبول دعوة موظف',
+        'employee.invite.revoked' => 'إلغاء دعوة موظف',
         'payroll.created' => 'إنشاء سجل راتب',
         'payroll.marked_paid' => 'توثيق صرف راتب',
+        'leave.created' => 'تقديم طلب إجازة',
+        'leave.approved' => 'اعتماد إجازة',
+        'leave.rejected' => 'رفض طلب إجازة',
+        'attendance.checked_in' => 'تسجيل حضور',
+        'expense.created' => 'تسجيل مصروف',
+        'employee.document.uploaded' => 'رفع مرفق موظف',
         _ => 'نشاط إداري موثق',
       };
       final rawDate = data['createdAt'];
-      final detail = data['period'] is String
-          ? 'الفترة: ${data['period']}'
-          : 'تم تسجيل العملية في سجل المؤسسة';
+      final details = data['details'];
+      final detailParts = <String>[];
+      if (data['period'] is String) {
+        detailParts.add('الفترة: ${data['period']}');
+      }
+      if (details is Map) {
+        if (details['category'] is String &&
+            (details['category'] as String).isNotEmpty) {
+          detailParts.add('التصنيف: ${details['category']}');
+        }
+        if (details['amount'] is num) {
+          detailParts.add(
+            'القيمة: ${(details['amount'] as num).toStringAsFixed(2)} ₪',
+          );
+        }
+        if (details['dateKey'] is String) {
+          detailParts.add('التاريخ: ${details['dateKey']}');
+        }
+        if (details['employeeName'] is String &&
+            (details['employeeName'] as String).isNotEmpty) {
+          detailParts.add('الموظف: ${details['employeeName']}');
+        }
+        if (details['fileName'] is String &&
+            (details['fileName'] as String).isNotEmpty) {
+          detailParts.add('الملف: ${details['fileName']}');
+        }
+      }
+      final detail = detailParts.isEmpty
+          ? 'تم تسجيل العملية في سجل المؤسسة'
+          : detailParts.join(' • ');
       return _AuditActivity(
         label: label,
         detail: detail,
