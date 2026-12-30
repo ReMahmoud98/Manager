@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/firebase/firebase_bootstrap.dart';
 import 'auth_repository.dart';
+import 'registration_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -173,6 +174,17 @@ class _AuthScreenState extends State<AuthScreen> {
                   TextButton(
                     onPressed: _busy ? null : _resetPassword,
                     child: const Text('نسيت كلمة المرور؟'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const RegistrationScreen(),
+                              ),
+                            ),
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    label: const Text('إنشاء حساب مدير المؤسسة'),
                   ),
                   const SizedBox(height: 18),
                   const Text(
