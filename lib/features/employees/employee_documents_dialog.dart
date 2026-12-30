@@ -122,6 +122,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
 
       await documentRef.set({
         'fileName': file.name,
+        'objectName': objectName,
         'storagePath': storagePath,
         'contentType': contentType,
         'sizeBytes': bytes.length,
