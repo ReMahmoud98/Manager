@@ -25,6 +25,11 @@ service firebase.storage {
         && firestore.get(memberPath(orgId)).data.employeeId == employeeId;
     }
 
+    function ownerOrAdmin(orgId) {
+      return activeMember(orgId)
+        && firestore.get(memberPath(orgId)).data.role in ['owner', 'admin'];
+    }
+
     function validEmployeeAttachment() {
       return request.resource != null
         && request.resource.size > 0
@@ -40,7 +45,7 @@ service firebase.storage {
       allow create, update: if manager(orgId) && validEmployeeAttachment();
 
       // Only managers may remove an attachment.
-      allow delete: if manager(orgId);
+      allow delete: if ownerOrAdmin(orgId);
     }
 
     match /{allPaths=**} {
