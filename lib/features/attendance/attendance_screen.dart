@@ -136,7 +136,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               final horizontalPadding =
                   constraints.maxWidth < 500 ? 16.0 : 28.0;
               final availableWidth =
-                  constraints.maxWidth - (horizontalPadding * 2);
+                  (constraints.maxWidth - (horizontalPadding * 2))
+                      .clamp(0.0, double.infinity)
+                      .toDouble();
               final maxWidth =
                   availableWidth > 1120 ? 1120.0 : availableWidth;
               final contentWidth = maxWidth;
