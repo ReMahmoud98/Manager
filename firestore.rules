@@ -159,16 +159,17 @@ service cloud.firestore {
           allow read: if manager(orgId);
           allow create: if manager(orgId)
             && request.resource.data.keys().hasOnly([
-              'fileName', 'objectName', 'storagePath', 'contentType',
-              'sizeBytes', 'uploadedBy', 'uploadedAt'
+              'fileName', 'objectName', 'storagePath', 'storageProvider',
+              'contentType', 'sizeBytes', 'uploadedBy', 'uploadedAt'
             ])
             && request.resource.data.fileName is string
             && request.resource.data.fileName.size() > 0
             && request.resource.data.fileName.size() <= 200
             && request.resource.data.objectName is string
             && request.resource.data.objectName.matches('^[A-Za-z0-9._-]+$')
+            && request.resource.data.storageProvider == 'firestore'
             && request.resource.data.storagePath ==
-              'organizations/' + orgId + '/employees/' + employeeId + '/' +
+              'firestore/organizations/' + orgId + '/employees/' + employeeId + '/' +
                 request.resource.data.objectName
             && request.resource.data.contentType in [
               'application/pdf', 'image/jpeg', 'image/png', 'image/webp'
@@ -180,6 +181,27 @@ service cloud.firestore {
             && request.resource.data.uploadedAt == request.time;
           allow update: if false;
           allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
+
+          match /chunks/{chunkId} {
+            allow read: if manager(orgId);
+            allow create: if manager(orgId)
+              && !exists(/databases/$(database)/documents/organizations/$(orgId)/employees/$(employeeId)/documents/$(documentId))
+              && request.resource.data.keys().hasOnly(['index', 'payload', 'uploadedBy'])
+              && chunkId.matches('^[0-9]{4}$')
+              && request.resource.data.index is int
+              && request.resource.data.index >= 0
+              && request.resource.data.index <= 15
+              && request.resource.data.payload is string
+              && request.resource.data.payload.size() > 0
+              && request.resource.data.payload.size() <= 900000
+              && request.resource.data.uploadedBy == request.auth.uid;
+            allow update: if false;
+            allow delete: if manager(orgId)
+              && (
+                role(orgId) in ['owner', 'admin']
+                || resource.data.uploadedBy == request.auth.uid
+              );
+          }
         }
       }
 
