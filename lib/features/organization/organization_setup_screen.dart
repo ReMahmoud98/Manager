@@ -207,7 +207,13 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.left,
                     minLines: 1,
-                    maxLines: 3,
+                    maxLines: 2,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textCapitalization: TextCapitalization.none,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) =>
+                        _acceptingInvite || _busy ? null : _acceptInvite(),
                     decoration: const InputDecoration(
                       labelText: 'رمز الدعوة',
                       hintText: 'الصق الرمز هنا',
@@ -262,6 +268,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
                 children: [
               TextFormField(
                 controller: _organizationName,
+                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'اسم المؤسسة',
@@ -275,6 +282,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
               const SizedBox(height: 14),
               TextFormField(
                 controller: _displayName,
+                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.done,
                 decoration: const InputDecoration(
                   labelText: 'اسم المدير',
