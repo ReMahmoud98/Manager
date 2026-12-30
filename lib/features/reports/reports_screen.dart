@@ -1,0 +1,599 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../attendance/attendance_repository.dart';
+
+class ReportsScreen extends StatefulWidget {
+  const ReportsScreen({super.key, required this.orgId});
+
+  final String orgId;
+
+  @override
+  State<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends State<ReportsScreen> {
+  late Future<_ReportData> _reportFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportFuture = _loadReport();
+  }
+
+  Future<_ReportData> _loadReport() async {
+    final firestore = FirebaseFirestore.instance;
+    final base = firestore.collection('organizations').doc(widget.orgId);
+    final results = await Future.wait<QuerySnapshot<Map<String, dynamic>>>([
+      base.collection('employees').get(),
+      base.collection('attendance').get(),
+      base.collection('leaves').get(),
+      base.collection('projects').get(),
+      base.collection('expenses').get(),
+    ]);
+
+    final now = DateTime.now();
+    final todayKey = AttendanceRepository.dateKeyFor(now);
+    final employees = results[0].docs;
+    final attendance = results[1].docs;
+    final leaves = results[2].docs;
+    final projects = results[3].docs;
+    final expenses = results[4].docs;
+
+    final activeEmployees =
+        employees.where((doc) => doc.data()['active'] == true).length;
+    final todayAttendance = attendance
+        .where((doc) => doc.data()['dateKey'] == todayKey)
+        .length;
+    final pendingLeaves =
+        leaves.where((doc) => doc.data()['status'] == 'pending').length;
+    final approvedLeaves =
+        leaves.where((doc) => doc.data()['status'] == 'approved').length;
+    final activeProjects =
+        projects.where((doc) => doc.data()['status'] == 'active').length;
+
+    double totalExpenses = 0;
+    double monthlyExpenses = 0;
+    final byCategory = <String, double>{};
+    for (final expense in expenses) {
+      final data = expense.data();
+      final amount = (data['amount'] as num?)?.toDouble() ?? 0;
+      final category = data['category'] as String? ?? 'أخرى';
+      totalExpenses += amount;
+      byCategory[category] = (byCategory[category] ?? 0) + amount;
+
+      final date = data['expenseDate'];
+      if (date is Timestamp) {
+        final value = date.toDate();
+        if (value.year == now.year && value.month == now.month) {
+          monthlyExpenses += amount;
+        }
+      }
+    }
+
+    final categories = byCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return _ReportData(
+      employees: employees.length,
+      activeEmployees: activeEmployees,
+      todayAttendance: todayAttendance,
+      pendingLeaves: pendingLeaves,
+      approvedLeaves: approvedLeaves,
+      activeProjects: activeProjects,
+      totalExpenses: totalExpenses,
+      monthlyExpenses: monthlyExpenses,
+      categoryTotals: categories,
+      expenseRecords: expenses.length,
+    );
+  }
+
+  void _refresh() {
+    setState(() => _reportFuture = _loadReport());
+  }
+
+  String _money(double value) => value.toStringAsFixed(2) + ' ₪';
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final monthLabel = now.month.toString().padLeft(2, '0') +
+        '/' +
+        now.year.toString();
+
+    return Scaffold(
+      body: FutureBuilder<_ReportData>(
+        future: _reportFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return _ReportMessage(
+              title: 'تعذر إعداد التقرير',
+              description:
+                  'تحقق من صلاحيات Firestore والاتصال، ثم حدّث التقرير.',
+              action: FilledButton.icon(
+                onPressed: _refresh,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('تحديث التقرير'),
+              ),
+            );
+          }
+
+          final data = snapshot.data!;
+          final maxCategory = data.categoryTotals.isEmpty
+              ? 1.0
+              : data.categoryTotals.first.value;
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 520;
+              final maxWidth =
+                  constraints.maxWidth > 1120 ? 1120.0 : constraints.maxWidth;
+              final horizontal = narrow ? 16.0 : 28.0;
+              final contentWidth = maxWidth - horizontal * 2;
+              final columns =
+                  contentWidth >= 1000 ? 4 : contentWidth >= 560 ? 2 : 1;
+              final gap = 12.0;
+              final metricWidth =
+                  (contentWidth - (gap * (columns - 1))) / columns;
+
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontal,
+                  vertical: 24,
+                ),
+                child: Center(
+                  child: SizedBox(
+                    width: maxWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'تقارير المؤسسة',
+                                    style: TextStyle(
+                                      color: AppTheme.ink,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  SizedBox(height: 5),
+                                  Text(
+                                    'ملخص تشغيلي ومالي من البيانات المسجلة',
+                                    style: TextStyle(
+                                      color: AppTheme.muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'تحديث التقرير',
+                              onPressed: _refresh,
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: AppTheme.ink,
+                              ),
+                              icon: const Icon(Icons.refresh_rounded),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'آخر تحديث عند فتح التقرير • $monthLabel',
+                          style: const TextStyle(
+                            color: AppTheme.muted,
+                            fontSize: 10,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: [
+                            _ReportMetric(
+                              width: metricWidth,
+                              title: 'إجمالي الموظفين',
+                              value: data.employees.toString(),
+                              note: data.activeEmployees.toString() + ' نشط',
+                              icon: Icons.groups_outlined,
+                              tint: AppTheme.softBlue,
+                            ),
+                            _ReportMetric(
+                              width: metricWidth,
+                              title: 'حضور اليوم',
+                              value: data.todayAttendance.toString(),
+                              note: 'سجل حضور',
+                              icon: Icons.fact_check_outlined,
+                              tint: AppTheme.softGreen,
+                            ),
+                            _ReportMetric(
+                              width: metricWidth,
+                              title: 'إجازات معلّقة',
+                              value: data.pendingLeaves.toString(),
+                              note: data.approvedLeaves.toString() + ' معتمدة',
+                              icon: Icons.event_note_outlined,
+                              tint: AppTheme.softAmber,
+                            ),
+                            _ReportMetric(
+                              width: metricWidth,
+                              title: 'المشاريع النشطة',
+                              value: data.activeProjects.toString(),
+                              note: 'موقع عمل نشط',
+                              icon: Icons.apartment_outlined,
+                              tint: AppTheme.softBlue,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+                        _ExpenseReportPanel(
+                          total: _money(data.totalExpenses),
+                          monthly: _money(data.monthlyExpenses),
+                          records: data.expenseRecords,
+                          categories: data.categoryTotals,
+                          maxCategory: maxCategory,
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'ملاحظة',
+                          style: TextStyle(
+                            color: AppTheme.ink,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        const Text(
+                          'الأرقام محسوبة من السجلات الحالية في Firestore. '
+                          'التقرير لا يضيف أو يغيّر أي بيانات مالية.',
+                          style: TextStyle(
+                            color: AppTheme.muted,
+                            fontSize: 11,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ReportData {
+  const _ReportData({
+    required this.employees,
+    required this.activeEmployees,
+    required this.todayAttendance,
+    required this.pendingLeaves,
+    required this.approvedLeaves,
+    required this.activeProjects,
+    required this.totalExpenses,
+    required this.monthlyExpenses,
+    required this.categoryTotals,
+    required this.expenseRecords,
+  });
+
+  final int employees;
+  final int activeEmployees;
+  final int todayAttendance;
+  final int pendingLeaves;
+  final int approvedLeaves;
+  final int activeProjects;
+  final double totalExpenses;
+  final double monthlyExpenses;
+  final List<MapEntry<String, double>> categoryTotals;
+  final int expenseRecords;
+}
+
+class _ReportMetric extends StatelessWidget {
+  const _ReportMetric({
+    required this.width,
+    required this.title,
+    required this.value,
+    required this.note,
+    required this.icon,
+    required this.tint,
+  });
+
+  final double width;
+  final String title;
+  final String value;
+  final String note;
+  final IconData icon;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: AppTheme.line),
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: AppTheme.primary, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      color: AppTheme.ink,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: AppTheme.ink,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    note,
+                    style: const TextStyle(
+                      color: AppTheme.muted,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExpenseReportPanel extends StatelessWidget {
+  const _ExpenseReportPanel({
+    required this.total,
+    required this.monthly,
+    required this.records,
+    required this.categories,
+    required this.maxCategory,
+  });
+
+  final String total;
+  final String monthly;
+  final int records;
+  final List<MapEntry<String, double>> categories;
+  final double maxCategory;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppTheme.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'ملخص المصروفات',
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 15),
+          Wrap(
+            spacing: 24,
+            runSpacing: 12,
+            children: [
+              _ExpenseReportValue(
+                label: 'الإجمالي المسجل',
+                value: total,
+              ),
+              _ExpenseReportValue(
+                label: 'هذا الشهر',
+                value: monthly,
+              ),
+              _ExpenseReportValue(
+                label: 'عدد السجلات',
+                value: records.toString(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const Divider(color: AppTheme.line),
+          const SizedBox(height: 14),
+          const Text(
+            'التوزيع حسب التصنيف',
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (categories.isEmpty)
+            const Text(
+              'لا توجد مصروفات لتصنيفها بعد.',
+              style: TextStyle(color: AppTheme.muted, fontSize: 11),
+            )
+          else
+            ...categories.map(
+              (entry) => _CategoryExpenseBar(
+                name: entry.key,
+                amount: entry.value,
+                fraction: maxCategory <= 0 ? 0 : entry.value / maxCategory,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpenseReportValue extends StatelessWidget {
+  const _ExpenseReportValue({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppTheme.muted, fontSize: 10),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            color: AppTheme.ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryExpenseBar extends StatelessWidget {
+  const _CategoryExpenseBar({
+    required this.name,
+    required this.amount,
+    required this.fraction,
+  });
+
+  final String name;
+  final double amount;
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  style: const TextStyle(
+                    color: AppTheme.muted,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+              Text(
+                amount.toStringAsFixed(2) + ' ₪',
+                style: const TextStyle(
+                  color: AppTheme.ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: LinearProgressIndicator(
+              value: fraction.clamp(0.0, 1.0),
+              minHeight: 7,
+              backgroundColor: AppTheme.canvas,
+              color: AppTheme.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportMessage extends StatelessWidget {
+  const _ReportMessage({
+    required this.title,
+    required this.description,
+    required this.action,
+  });
+
+  final String title;
+  final String description;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.assessment_outlined,
+              color: AppTheme.muted,
+              size: 44,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                color: AppTheme.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppTheme.muted,
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 14),
+            action,
+          ],
+        ),
+      ),
+    );
+  }
+}
