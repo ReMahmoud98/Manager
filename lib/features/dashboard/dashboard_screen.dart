@@ -9,6 +9,7 @@ import '../expenses/expenses_screen.dart';
 import '../employees/employees_screen.dart';
 import '../leaves/leaves_screen.dart';
 import '../projects/projects_screen.dart';
+import '../reports/reports_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.orgId, required this.role});
@@ -60,6 +61,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           icon: Icons.event_note_outlined,
           selectedIcon: Icons.event_note_rounded,
         ),
+        if (_canManage)
+          const _Destination(
+            label: 'التقارير',
+            icon: Icons.assessment_outlined,
+            selectedIcon: Icons.assessment_rounded,
+          ),
       ];
 
   void _select(int index) => setState(() => _selectedIndex = index);
@@ -82,6 +89,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         onOpenProjects: () => _select(_canManage ? 3 : 1),
         onOpenExpenses: _canManage ? () => _select(4) : null,
         onOpenLeaves: () => _select(_canManage ? 5 : 2),
+        onOpenReports: _canManage ? () => _select(6) : null,
       );
     }
     if (_canManage && _selectedIndex == 1) {
@@ -98,6 +106,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     if (_selectedIndex == (_canManage ? 5 : 2)) {
       return LeavesScreen(orgId: widget.orgId, role: widget.role);
+    }
+    if (_canManage && _selectedIndex == 6) {
+      return ReportsScreen(orgId: widget.orgId);
     }
     return _OverviewPage(orgId: widget.orgId, role: widget.role);
   }
@@ -482,6 +493,7 @@ class _OverviewPage extends StatelessWidget {
     this.onOpenProjects,
     this.onOpenExpenses,
     this.onOpenLeaves,
+    this.onOpenReports,
   });
 
   final String orgId;
@@ -491,6 +503,7 @@ class _OverviewPage extends StatelessWidget {
   final VoidCallback? onOpenProjects;
   final VoidCallback? onOpenExpenses;
   final VoidCallback? onOpenLeaves;
+  final VoidCallback? onOpenReports;
 
   bool get _canManage =>
       ['owner', 'admin', 'manager'].contains(role);
@@ -659,6 +672,16 @@ class _OverviewPage extends StatelessWidget {
                               title: 'المصروفات',
                               subtitle: 'تسجيل المصروفات ومراجعة إجماليها',
                               onTap: onOpenExpenses,
+                            ),
+                          ),
+                        if (onOpenReports != null)
+                          SizedBox(
+                            width: width >= 720 ? (width - 14) / 2 : width,
+                            child: _QuickActionCard(
+                              icon: Icons.assessment_outlined,
+                              title: 'تقارير المؤسسة',
+                              subtitle: 'ملخص التشغيل والمصروفات',
+                              onTap: onOpenReports,
                             ),
                           ),
                         SizedBox(
