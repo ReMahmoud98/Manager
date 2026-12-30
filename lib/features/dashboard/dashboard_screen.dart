@@ -45,6 +45,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _select(int index) => setState(() => _selectedIndex = index);
 
+  @override
+  void didUpdateWidget(covariant DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_canManage && _selectedIndex != 0) {
+      _selectedIndex = 0;
+    }
+  }
+
   Widget _selectedPage() {
     if (_selectedIndex == 0) {
       return _OverviewPage(
@@ -317,11 +325,16 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           if (user?.email != null && MediaQuery.sizeOf(context).width >= 650)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 12),
-              child: Text(
-                user!.email!,
-                style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 12),
+                child: Text(
+                  user!.email!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+                ),
               ),
             ),
           IconButton(
