@@ -597,8 +597,16 @@ class _LeaveRequestDialog extends StatefulWidget {
 class _LeaveRequestDialogState extends State<_LeaveRequestDialog> {
   final _formKey = GlobalKey<FormState>();
   final _reason = TextEditingController();
-  DateTime _startDate = DateTime.now();
-  DateTime _endDate = DateTime.now().add(const Duration(days: 1));
+  DateTime _startDate = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    DateTime.now().day,
+  );
+  DateTime _endDate = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    DateTime.now().day + 1,
+  );
 
   @override
   void dispose() {
@@ -617,7 +625,11 @@ class _LeaveRequestDialogState extends State<_LeaveRequestDialog> {
     final selected = await showDatePicker(
       context: context,
       initialDate: start ? _startDate : _endDate,
-      firstDate: DateTime(2020),
+      firstDate: DateTime(
+        DateTime.now().year,
+        DateTime.now().month,
+        DateTime.now().day,
+      ),
       lastDate: DateTime.now().add(const Duration(days: 730)),
       helpText: start ? 'بداية الإجازة' : 'نهاية الإجازة',
     );
