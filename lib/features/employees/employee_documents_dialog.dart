@@ -106,7 +106,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
     final objectName =
         DateTime.now().microsecondsSinceEpoch.toString() + '_' + safeName;
     final storagePath =
-        'organizations/\${widget.orgId}/employees/\${widget.employeeId}/$objectName';
+        'organizations/${widget.orgId}/employees/${widget.employeeId}/$objectName';
     final storageRef = FirebaseStorage.instance.ref(storagePath);
     final documentRef = _documents.doc();
 
@@ -187,7 +187,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('حذف المرفق'),
         content: Text(
-          'هل تريد حذف الملف \${document.data()['fileName'] ?? ''}؟',
+          'هل تريد حذف الملف ${document.data()['fileName'] ?? ''}؟',
         ),
         actions: [
           TextButton(
@@ -243,7 +243,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('مرفقات \${widget.employeeName}'),
+      title: Text('مرفقات ${widget.employeeName}'),
       content: SizedBox(
         width: 560,
         height: 440,
@@ -343,7 +343,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
                           ),
                         ),
                         subtitle: Text(
-                          '\${_sizeLabel(data['sizeBytes'])} • \${_dateLabel(data['uploadedAt'])}',
+                          '${_sizeLabel(data['sizeBytes'])} • ${_dateLabel(data['uploadedAt'])}',
                           style: const TextStyle(
                             color: AppTheme.muted,
                             fontSize: 9,
