@@ -33,12 +33,36 @@ class EmployeeRepository {
     required String fullName,
     required String phone,
     required String jobTitle,
-  }) {
-    return _employees(orgId).doc(employeeId).update({
-      'fullName': fullName.trim(),
-      'phone': phone.trim(),
-      'jobTitle': jobTitle.trim(),
-      'updatedAt': FieldValue.serverTimestamp(),
+  }) async {
+    final employeeRef = _employees(orgId).doc(employeeId);
+    final memberCollection =
+        _firestore.collection('organizations').doc(orgId).collection('members');
+
+    await _firestore.runTransaction((transaction) async {
+      final employeeSnapshot = await transaction.get(employeeRef);
+      if (!employeeSnapshot.exists) {
+        throw StateError('سجل الموظف غير موجود.');
+      }
+
+      final employeeUid = employeeSnapshot.data()?['uid'];
+      DocumentReference<Map<String, dynamic>>? memberRef;
+      DocumentSnapshot<Map<String, dynamic>>? memberSnapshot;
+      if (employeeUid is String && employeeUid.isNotEmpty) {
+        memberRef = memberCollection.doc(employeeUid);
+        memberSnapshot = await transaction.get(memberRef);
+      }
+
+      transaction.update(employeeRef, {
+        'fullName': fullName.trim(),
+        'phone': phone.trim(),
+        'jobTitle': jobTitle.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (memberRef != null && memberSnapshot!.exists) {
+        transaction.update(memberRef!, {
+          'displayName': fullName.trim(),
+        });
+      }
     });
   }
 
