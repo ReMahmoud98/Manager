@@ -1,8 +1,13 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../employees/employees_screen.dart';
+
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, required this.orgId});
+
+  final String orgId;
 
   @override
   Widget build(BuildContext context) {
@@ -83,14 +88,28 @@ class DashboardScreen extends StatelessWidget {
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                     childAspectRatio: constraints.maxWidth < 400 ? 1.15 : 1.45,
-                    children: const [
-                      _MetricCard(
-                        title: 'الموظفون',
-                        value: '—',
-                        icon: Icons.groups_rounded,
-                        color: Color(0xFF2563EB),
+                    children: [
+                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                        stream: FirebaseFirestore.instance
+                            .collection('organizations')
+                            .doc(orgId)
+                            .collection('employees')
+                            .snapshots(),
+                        builder: (context, snapshot) {
+                          final value = snapshot.hasData
+                              ? snapshot.data!.size.toString()
+                              : snapshot.hasError
+                                  ? '—'
+                                  : '…';
+                          return _MetricCard(
+                            title: 'الموظفون',
+                            value: value,
+                            icon: Icons.groups_rounded,
+                            color: const Color(0xFF2563EB),
+                          );
+                        },
                       ),
-                      _MetricCard(
+                      const _MetricCard(
                         title: 'الحضور اليوم',
                         value: '—',
                         icon: Icons.fact_check_rounded,
@@ -115,10 +134,15 @@ class DashboardScreen extends StatelessWidget {
                       style:
                           TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
-                  const _MenuTile(
+                  _MenuTile(
                     icon: Icons.badge_outlined,
                     title: 'إدارة الموظفين',
                     subtitle: 'الملفات والبيانات الوظيفية',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => EmployeesScreen(orgId: orgId),
+                      ),
+                    ),
                   ),
                   const _MenuTile(
                     icon: Icons.schedule_rounded,
@@ -191,11 +215,13 @@ class _MenuTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +238,7 @@ class _MenuTile extends StatelessWidget {
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_left_rounded),
-        onTap: () {},
+        onTap: onTap,
       ),
     );
   }
