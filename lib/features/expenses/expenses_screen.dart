@@ -709,7 +709,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
     return AlertDialog(
       title: Text(editing ? 'تعديل المصروف' : 'تسجيل مصروف جديد'),
       content: SizedBox(
-        width: 440,
+        width: MediaQuery.sizeOf(context).width * 0.88,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
