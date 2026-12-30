@@ -918,7 +918,8 @@ export const auditAttendanceCheckedOut = onDocumentUpdated(
     const recordId = event.params.recordId;
     await writeSystemAuditLog(orgId, `attendance-checked-out:${recordId}`, {
       action: "attendance.checked_out",
-      actorUid: typeof after.uid === "string" ? after.uid : undefined,
+      // The employee or a manager may perform checkout; the document
+      // does not identify the caller of this update.
       entityType: "attendance",
       entityId: recordId,
       details: {
