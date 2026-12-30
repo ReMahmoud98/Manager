@@ -165,6 +165,38 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     }
   }
 
+  Future<void> _revokeEmployeeInvite() async {
+    final email = await showDialog<String>(
+      context: context,
+      builder: (_) => const _RevokeEmployeeInviteDialog(),
+    );
+    if (email == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await EmployeeInvitationRepository(
+        FirebaseFunctions.instanceFor(region: 'us-central1'),
+      ).revokeInvite(
+        orgId: widget.orgId,
+        email: email,
+      );
+      _showMessage('تم إلغاء الدعوة وإبطال رمزها.');
+    } on FirebaseFunctionsException catch (error) {
+      final message = switch (error.code) {
+        'not-found' => 'لا توجد دعوة لهذا البريد الإلكتروني.',
+        'failed-precondition' => 'الدعوة لم تعد معلّقة أو سبق إلغاؤها.',
+        'permission-denied' => 'لا تملك صلاحية إلغاء هذه الدعوة.',
+        'invalid-argument' => 'تحقق من عنوان البريد الإلكتروني.',
+        _ => 'تعذر إلغاء الدعوة. تحقق من نشر خدمات Firebase.',
+      };
+      _showMessage(message);
+    } catch (_) {
+      _showMessage('تعذر إلغاء الدعوة. تحقق من الاتصال وحاول مجددًا.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _editEmployee(
     String employeeId,
     Map<String, dynamic> data,
@@ -356,6 +388,16 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                       size: 17,
                                     ),
                                     label: const Text('دعوة موظف'),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  OutlinedButton.icon(
+                                    onPressed:
+                                        _busy ? null : _revokeEmployeeInvite,
+                                    icon: const Icon(
+                                      Icons.mail_lock_outlined,
+                                      size: 17,
+                                    ),
+                                    label: const Text('إلغاء دعوة'),
                                   ),
                                 ],
                               ),
@@ -784,6 +826,248 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
         FilledButton(
           onPressed: _submit,
           child: Text(isEditing ? 'حفظ التعديلات' : 'حفظ الموظف'),
+        ),
+      ],
+    );
+  }
+}
+
+class _RevokeEmployeeInviteDialog extends StatefulWidget {
+  const _RevokeEmployeeInviteDialog();
+
+  @override
+  State<_RevokeEmployeeInviteDialog> createState() =>
+      _RevokeEmployeeInviteDialogState();
+}
+
+class _RevokeEmployeeInviteDialogState
+    extends State<_RevokeEmployeeInviteDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(_email.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('إلغاء دعوة موظف'),
+      content: SizedBox(
+        width: 400,
+        child: Form(
+          key: _formKey,
+          child: TextFormField(
+            controller: _email,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'البريد الإلكتروني الذي استلم الدعوة',
+            ),
+            validator: (value) {
+              final email = value?.trim() ?? '';
+              return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+
+  const _EmployeeInviteDialog();
+
+  @override
+  State<_EmployeeInviteDialog> createState() => _EmployeeInviteDialogState();
+}
+
+class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _jobTitle = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _jobTitle.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop({
+      'fullName': _name.text.trim(),
+      'email': _email.text.trim(),
+      'phone': _phone.text.trim(),
+      'jobTitle': _jobTitle.text.trim(),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('دعوة موظف للانضمام'),
+      content: SizedBox(
+        width: 440,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _name,
+                  autofocus: true,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'اسم الموظف'),
+                  validator: (value) =>
+                      value == null || value.trim().length < 2
+                          ? 'أدخل اسمًا صحيحًا.'
+                          : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'البريد الإلكتروني',
+                  ),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                            .hasMatch(email)
+                        ? null
+                        : 'أدخل بريدًا إلكترونيًا صحيحًا.';
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الهاتف (اختياري)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _jobTitle,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'المسمى الوظيفي',
+                  ),
+                  validator: (value) =>
+                      value == null || value.trim().length < 2
+                          ? 'أدخل المسمى الوظيفي.'
+                          : null,
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'سيُنشأ حساب الموظف عند قبول الرمز من حساب موثّق بالبريد نفسه.',
+                  style: TextStyle(
+                    color: AppTheme.muted,
+                    fontSize: 11,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('إنشاء الدعوة'),
+        ),
+      ],
+    );
+  }
+}
+
+)
+                            .hasMatch(email)
+                        ? null
+                        : 'أدخل بريدًا إلكترونيًا صحيحًا.';
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الهاتف (اختياري)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _jobTitle,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'المسمى الوظيفي',
+                  ),
+                  validator: (value) =>
+                      value == null || value.trim().length < 2
+                          ? 'أدخل المسمى الوظيفي.'
+                          : null,
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'سيُنشأ حساب الموظف عند قبول الرمز من حساب موثّق بالبريد نفسه.',
+                  style: TextStyle(
+                    color: AppTheme.muted,
+                    fontSize: 11,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('إنشاء الدعوة'),
+        ),
+      ],
+    );
+  }
+}
+
+)
+                      .hasMatch(email)
+                  ? null
+                  : 'أدخل بريدًا إلكترونيًا صحيحًا.';
+            },
+            onFieldSubmitted: (_) => _submit(),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('إبطال الرمز'),
         ),
       ],
     );
