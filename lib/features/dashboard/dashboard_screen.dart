@@ -872,6 +872,62 @@ class _LiveMetric extends StatelessWidget {
   }
 }
 
+class _LivePayrollMetric extends StatelessWidget {
+  const _LivePayrollMetric({
+    required this.orgId,
+    required this.role,
+  });
+
+  final String orgId;
+  final String role;
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = ['owner', 'admin', 'manager'].contains(role);
+    final user = FirebaseAuth.instance.currentUser;
+    final collection = FirebaseFirestore.instance
+        .collection('organizations')
+        .doc(orgId)
+        .collection('payroll');
+    final stream = canManage
+        ? collection.snapshots()
+        : collection.where('uid', isEqualTo: user?.uid ?? '').snapshots();
+    final now = DateTime.now();
+    final period =
+        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}';
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        final currentRows = snapshot.hasData
+            ? snapshot.data!.docs.where(
+                (doc) => doc.data()['period'] == period,
+              )
+            : const <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+        final totalCents = currentRows.fold<int>(
+          0,
+          (sum, doc) =>
+              sum + ((doc.data()['netCents'] as num?)?.toInt() ?? 0),
+        );
+        final value = snapshot.hasData
+            ? (totalCents / 100).toStringAsFixed(2) + ' ₪'
+            : snapshot.hasError
+                ? '—'
+                : '…';
+        return _MetricSurface(
+          title: 'الرواتب',
+          description: canManage
+              ? 'صافي سجلات الشهر الحالي'
+              : 'صافي مستحقاتك للشهر الحالي',
+          value: value,
+          icon: Icons.account_balance_wallet_outlined,
+          tint: AppTheme.softRose,
+        );
+      },
+    );
+  }
+}
+
 class _ExpensesTotalMetric extends StatelessWidget {
   const _ExpensesTotalMetric({required this.orgId});
 
