@@ -779,7 +779,7 @@ export const notifyEmployeeOfPayrollRecord = onDocumentCreated(
       uid: data.uid,
       type: "payroll.created",
       title: "تم تسجيل راتب جديد",
-      body: period.isEmpty ? "تم تسجيل سجل راتب جديد لحسابك." : `تم تسجيل راتبك عن فترة ${period}.`,
+      body: period.length === 0 ? "تم تسجيل سجل راتب جديد لحسابك." : `تم تسجيل راتبك عن فترة ${period}.`,
       entityType: "payroll",
       entityId: payrollId,
     });
@@ -813,7 +813,7 @@ export const notifyEmployeeWhenPayrollPaid = onDocumentUpdated(
       uid: after.uid,
       type: "payroll.paid",
       title: "تم توثيق صرف الراتب",
-      body: period.isEmpty
+      body: period.length === 0
         ? "تم تحديث حالة سجل راتبك إلى مدفوع."
         : `تم تحديث حالة راتبك عن فترة ${period} إلى مدفوع.`,
       entityType: "payroll",
