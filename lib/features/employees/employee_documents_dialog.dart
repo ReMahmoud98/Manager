@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -69,7 +71,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
         type: FileType.custom,
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
         allowMultiple: false,
-        withData: true,
+        withReadStream: true,
       );
     } catch (_) {
       _message('تعذر فتح نافذة اختيار الملفات على هذا الجهاز.');
@@ -78,13 +80,35 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
     if (result == null || result.files.isEmpty || !mounted) return;
 
     final file = result.files.single;
-    final bytes = file.bytes;
-    if (bytes == null || bytes.isEmpty) {
-      _message('تعذر قراءة الملف المختار. اختره مرة أخرى.');
+    const maxFileBytes = 10 * 1024 * 1024;
+    if (file.size <= 0) {
+      _message('الملف المختار فارغ أو تعذر تحديد حجمه.');
       return;
     }
-    if (bytes.length > 10 * 1024 * 1024) {
+    if (file.size > maxFileBytes) {
       _message('الحد الأقصى لحجم الملف هو 10 ميغابايت.');
+      return;
+    }
+
+    Uint8List? bytes = file.bytes;
+    if (bytes == null && file.readStream != null) {
+      final builder = BytesBuilder(copy: false);
+      try {
+        await for (final chunk in file.readStream!) {
+          builder.add(chunk);
+          if (builder.length > maxFileBytes) {
+            _message('الحد الأقصى لحجم الملف هو 10 ميغابايت.');
+            return;
+          }
+        }
+        bytes = builder.takeBytes();
+      } catch (_) {
+        _message('تعذر قراءة الملف المختار. اختره مرة أخرى.');
+        return;
+      }
+    }
+    if (bytes == null || bytes.isEmpty || bytes.length > maxFileBytes) {
+      _message('تعذر قراءة الملف أو تجاوز الحد الأقصى المسموح.');
       return;
     }
 
