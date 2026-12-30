@@ -92,7 +92,9 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         builder: (dialogContext) => AlertDialog(
           title: const Text('تم إنشاء رمز الدعوة'),
           content: SizedBox(
-            width: MediaQuery.sizeOf(dialogContext).width * 0.85,
+            width: MediaQuery.sizeOf(dialogContext).width * 0.85 > 440
+                ? 440
+                : MediaQuery.sizeOf(dialogContext).width * 0.85,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -348,12 +350,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
 
           return LayoutBuilder(
             builder: (context, constraints) {
-              final maxWidth = constraints.maxWidth > 1120
-                  ? 1120.0
-                  : constraints.maxWidth;
+              final horizontal =
+                  constraints.maxWidth < 500 ? 16.0 : 28.0;
+              final availableWidth = constraints.maxWidth - horizontal * 2;
+              final maxWidth =
+                  availableWidth > 1120 ? 1120.0 : availableWidth;
               return SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
-                  horizontal: constraints.maxWidth < 500 ? 16 : 28,
+                  horizontal: horizontal,
                   vertical: 24,
                 ),
                 child: Center(
@@ -805,7 +809,9 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
     return AlertDialog(
       title: Text(isEditing ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'),
       content: SizedBox(
-        width: 420,
+        width: MediaQuery.sizeOf(context).width * 0.88 > 420
+            ? 420
+            : MediaQuery.sizeOf(context).width * 0.88,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -888,7 +894,9 @@ class _RevokeEmployeeInviteDialogState
     return AlertDialog(
       title: const Text('إلغاء دعوة موظف'),
       content: SizedBox(
-        width: 400,
+        width: MediaQuery.sizeOf(context).width * 0.88 > 400
+            ? 400
+            : MediaQuery.sizeOf(context).width * 0.88,
         child: Form(
           key: _formKey,
           child: TextFormField(
@@ -962,7 +970,9 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
     return AlertDialog(
       title: const Text('دعوة موظف للانضمام'),
       content: SizedBox(
-        width: 440,
+        width: MediaQuery.sizeOf(context).width * 0.88 > 440
+            ? 440
+            : MediaQuery.sizeOf(context).width * 0.88,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
