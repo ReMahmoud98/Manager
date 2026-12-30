@@ -49,8 +49,9 @@ service cloud.firestore {
 
       match /members/{uid} {
         // During first-run setup, the owner can read only their own membership path.
+        // Users may always inspect their own membership path, including after revocation.
         allow read: if member(orgId)
-          || (signedIn() && orgId == request.auth.uid && uid == request.auth.uid);
+          || (signedIn() && uid == request.auth.uid);
         allow create: if (
             signedIn()
             && orgId == request.auth.uid
