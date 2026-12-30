@@ -675,7 +675,11 @@ async function writeSystemAuditLog(
     if (existing.exists) return;
 
     transaction.create(auditRef, {
-      ...entry,
+      action: entry.action,
+      entityType: entry.entityType,
+      entityId: entry.entityId,
+      ...(entry.actorUid ? { actorUid: entry.actorUid } : {}),
+      ...(entry.details ? { details: entry.details } : {}),
       createdAt: FieldValue.serverTimestamp(),
     });
   });
