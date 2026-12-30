@@ -198,14 +198,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               value: checkedOut.toString(),
                               icon: Icons.task_alt_rounded,
                               tint: AppTheme.softGreen,
-                              width: (maxWidth - 24) / 3,
+                              width: (contentWidth - 24) / 3,
                             ),
                             _AttendanceSummaryCard(
                               title: 'لم يسجلوا الانصراف',
                               value: pending.toString(),
                               icon: Icons.pending_actions_rounded,
                               tint: AppTheme.softAmber,
-                              width: (maxWidth - 24) / 3,
+                              width: (contentWidth - 24) / 3,
                             ),
                           ],
                         ),
@@ -513,7 +513,9 @@ class _AttendanceEmployeeDialogState extends State<_AttendanceEmployeeDialog> {
     return AlertDialog(
       title: const Text('اختيار الموظف'),
       content: SizedBox(
-        width: 360,
+        width: MediaQuery.sizeOf(context).width * 0.88 > 360
+            ? 360
+            : MediaQuery.sizeOf(context).width * 0.88,
         child: DropdownButtonFormField<String>(
           value: _selectedId,
           isExpanded: true,
