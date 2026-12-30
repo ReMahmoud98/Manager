@@ -1,15 +1,17 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
-/// Android configuration for the Manager Firebase project.
+/// Firebase setup for the Android and Apple app registrations.
 class FirebaseBootstrap {
-  static bool get isConfigured => Firebase.apps.isNotEmpty;
+  static bool _configured = false;
+  static bool get isConfigured => _configured;
   static String? initializationError;
 
   static Future<void> initialize() async {
-    if (isConfigured) return;
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      try {
+    if (_configured) return;
+
+    try {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         await Firebase.initializeApp(
           options: const FirebaseOptions(
             apiKey: 'AIzaSyCTp3IBw7uBRsH9kkXcE-KIygrwjeAFtU8',
@@ -19,11 +21,23 @@ class FirebaseBootstrap {
             storageBucket: 'manager-acfaf.firebasestorage.app',
           ),
         );
-      } on FirebaseException catch (error) {
-        // Keep the app shell available so the setup failure can be displayed.
-        initializationError = error.message ?? error.code;
+        _configured = true;
+      } else if (!kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.iOS) {
+        // iOS needs the Firebase app's GoogleService-Info.plist in Runner.
+        await Firebase.initializeApp();
+        _configured = true;
+      } else if (!kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.windows) {
+        initializationError =
+            'واجهة Windows جاهزة، لكن اتصال Firebase الإنتاجي يحتاج جسر خدمات موثوقًا؛ دعم Windows الحالي في FlutterFire تجريبي.';
+      } else {
+        initializationError =
+            'لم تُضف إعدادات Firebase لهذه المنصة بعد.';
       }
+    } catch (error) {
+      initializationError = error.toString();
+      _configured = false;
     }
-    // Other platforms require their own Firebase app registration.
   }
 }
