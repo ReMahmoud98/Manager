@@ -363,14 +363,17 @@ class _OverviewPage extends StatelessWidget {
         final width = constraints.maxWidth > 1280
             ? 1280.0
             : constraints.maxWidth;
-        final columns = width >= 1080 ? 4 : width >= 680 ? 2 : 1;
+        final horizontalPadding = constraints.maxWidth < 500 ? 18.0 : 28.0;
+        final contentWidth = width - (horizontalPadding * 2);
+        final columns =
+            contentWidth >= 1024 ? 4 : contentWidth >= 650 ? 2 : 1;
         final spacing = 14.0;
         final cardWidth =
-            (width - 48 - (spacing * (columns - 1))) / columns;
+            (contentWidth - (spacing * (columns - 1))) / columns;
 
         return SingleChildScrollView(
           padding: EdgeInsets.symmetric(
-            horizontal: width < 500 ? 18 : 28,
+            horizontal: horizontalPadding,
             vertical: 26,
           ),
           child: Center(
@@ -457,9 +460,9 @@ class _OverviewPage extends StatelessWidget {
                       runSpacing: 14,
                       children: [
                         SizedBox(
-                          width: width >= 720
-                              ? (width - 14) / 2
-                              : width,
+                          width: contentWidth >= 720
+                              ? (contentWidth - 14) / 2
+                              : contentWidth,
                           child: _QuickActionCard(
                             icon: Icons.person_search_outlined,
                             title: 'إدارة الموظفين',
