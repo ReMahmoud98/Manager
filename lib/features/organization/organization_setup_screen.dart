@@ -110,6 +110,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
         }
         return;
       }
+      await refreshedUser.getIdToken(true);
 
       await FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('acceptEmployeeInvite')
@@ -161,7 +162,9 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
         actions: [
           IconButton(
             tooltip: 'تسجيل الخروج',
-            onPressed: _busy ? null : () => FirebaseAuth.instance.signOut(),
+            onPressed: _busy || _acceptingInvite
+              ? null
+              : () => FirebaseAuth.instance.signOut(),
             icon: const Icon(Icons.logout_rounded),
           ),
         ],
@@ -224,7 +227,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
                   ],
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
-                    onPressed: _acceptingInvite ? null : _acceptInvite,
+                    onPressed: _acceptingInvite || _busy ? null : _acceptInvite,
                     icon: _acceptingInvite
                         ? const SizedBox(
                             width: 17,
@@ -282,7 +285,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
                         ? 'أدخل اسم المدير.'
                         : null,
                 onFieldSubmitted: (_) =>
-                    _busy ? null : _createOrganization(),
+                    _busy || _acceptingInvite ? null : _createOrganization(),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 14),
@@ -296,7 +299,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
               ],
               const SizedBox(height: 22),
               FilledButton(
-                onPressed: _busy ? null : _createOrganization,
+                onPressed: _busy || _acceptingInvite ? null : _createOrganization,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: _busy
