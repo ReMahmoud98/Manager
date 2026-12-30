@@ -68,11 +68,22 @@ class _PayrollScreenState extends State<PayrollScreen> {
   }
 
   Future<void> _createRecord() async {
-    final employees = await FirebaseFirestore.instance
-        .collection('organizations')
-        .doc(widget.orgId)
-        .collection('employees')
-        .get();
+    QuerySnapshot<Map<String, dynamic>> employees;
+    try {
+      employees = await FirebaseFirestore.instance
+          .collection('organizations')
+          .doc(widget.orgId)
+          .collection('employees')
+          .get();
+    } on FirebaseException catch (error) {
+      _message(error.code == 'permission-denied'
+          ? 'لا تملك صلاحية قراءة قائمة الموظفين.'
+          : 'تعذر تحميل الموظفين. تحقق من الاتصال وحاول مجددًا.');
+      return;
+    } catch (_) {
+      _message('حدث خطأ أثناء تحميل قائمة الموظفين.');
+      return;
+    }
     if (!mounted) return;
 
     final activeEmployees = employees.docs
