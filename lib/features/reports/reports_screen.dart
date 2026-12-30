@@ -97,6 +97,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         'leave.approved' => 'اعتماد إجازة',
         'leave.rejected' => 'رفض طلب إجازة',
         'attendance.checked_in' => 'تسجيل حضور',
+        'attendance.checked_out' => 'تسجيل انصراف',
         'expense.created' => 'تسجيل مصروف',
         'employee.document.uploaded' => 'رفع مرفق موظف',
         _ => 'نشاط إداري موثق',
