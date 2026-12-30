@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:cross_file/cross_file.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +33,9 @@ class EmployeeDocumentsDialog extends StatefulWidget {
 }
 
 class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
+  static const int _maxFileBytes = 10 * 1024 * 1024;
+  static const int _chunkSizeBytes = 640 * 1024;
+
   bool _busy = false;
 
   CollectionReference<Map<String, dynamic>> get _documents =>
@@ -57,10 +63,71 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
     };
   }
 
+  Future<void> _deleteFirestoreChunks(
+    DocumentReference<Map<String, dynamic>> documentRef,
+  ) async {
+    final snapshot = await documentRef.collection('chunks').get();
+    for (var offset = 0; offset < snapshot.docs.length; offset += 450) {
+      final batch = FirebaseFirestore.instance.batch();
+      for (final chunk in snapshot.docs.skip(offset).take(450)) {
+        batch.delete(chunk.reference);
+      }
+      await batch.commit();
+    }
+  }
+
+  Future<void> _saveFirestoreAttachment({
+    required DocumentReference<Map<String, dynamic>> documentRef,
+    required Uint8List bytes,
+    required String fileName,
+    required String objectName,
+    required String contentType,
+    required String uploadedBy,
+  }) async {
+    final chunks = documentRef.collection('chunks');
+    final chunkCount = (bytes.length + _chunkSizeBytes - 1) ~/ _chunkSizeBytes;
+
+    try {
+      for (var index = 0; index < chunkCount; index++) {
+        final start = index * _chunkSizeBytes;
+        final end = (start + _chunkSizeBytes).clamp(0, bytes.length).toInt();
+        final payload = base64Encode(bytes.sublist(start, end));
+        await chunks.doc(index.toString().padLeft(4, '0')).set({
+          'index': index,
+          'payload': payload,
+          'uploadedBy': uploadedBy,
+        });
+      }
+
+      final storagePath =
+          'firestore/organizations/${widget.orgId}/employees/${widget.employeeId}/$objectName';
+      await documentRef.set({
+        'fileName': fileName,
+        'objectName': objectName,
+        'storagePath': storagePath,
+        'storageProvider': 'firestore',
+        'contentType': contentType,
+        'sizeBytes': bytes.length,
+        'uploadedBy': uploadedBy,
+        'uploadedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      try {
+        final metadata = await documentRef.get();
+        if (!metadata.exists) {
+          await _deleteFirestoreChunks(documentRef);
+        }
+      } catch (_) {
+        // Preserve the original upload failure.
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _pickAndUpload() async {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
       _message(
-        'رفع الملفات على Windows يحتاج إلى جسر الخادم، وسيُفعّل بعد اكتمال ربط Windows.',
+        'رفع الملفات على Windows يحتاج إلى جسر API موحّد، وسيُفعّل بعد اكتمال ربط Windows.',
       );
       return;
     }
@@ -80,13 +147,16 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
     if (result == null || result.files.isEmpty || !mounted) return;
 
     final file = result.files.single;
-    const maxFileBytes = 10 * 1024 * 1024;
     if (file.size <= 0) {
       _message('الملف المختار فارغ أو تعذر تحديد حجمه.');
       return;
     }
-    if (file.size > maxFileBytes) {
+    if (file.size > _maxFileBytes) {
       _message('الحد الأقصى لحجم الملف هو 10 ميغابايت.');
+      return;
+    }
+    if (file.name.length > 200) {
+      _message('اسم الملف طويل جدًا. اختر اسمًا أقصر من 200 حرف.');
       return;
     }
 
@@ -96,7 +166,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
       try {
         await for (final chunk in file.readStream!) {
           builder.add(chunk);
-          if (builder.length > maxFileBytes) {
+          if (builder.length > _maxFileBytes) {
             _message('الحد الأقصى لحجم الملف هو 10 ميغابايت.');
             return;
           }
@@ -107,7 +177,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
         return;
       }
     }
-    if (bytes == null || bytes.isEmpty || bytes.length > maxFileBytes) {
+    if (bytes == null || bytes.isEmpty || bytes.length > _maxFileBytes) {
       _message('تعذر قراءة الملف أو تجاوز الحد الأقصى المسموح.');
       return;
     }
@@ -129,63 +199,102 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
         .replaceAll(RegExp(r'_+'), '_');
     final objectName =
         DateTime.now().microsecondsSinceEpoch.toString() + '_' + safeName;
-    final storagePath =
-        'organizations/${widget.orgId}/employees/${widget.employeeId}/$objectName';
-    final storageRef = FirebaseStorage.instance.ref(storagePath);
     final documentRef = _documents.doc();
 
     setState(() => _busy = true);
-    var uploaded = false;
     try {
-      await storageRef.putData(
-        bytes,
-        SettableMetadata(
-          contentType: contentType,
-          customMetadata: {
-            'orgId': widget.orgId,
-            'employeeId': widget.employeeId,
-            'uploadedBy': user.uid,
-          },
-        ),
+      await _saveFirestoreAttachment(
+        documentRef: documentRef,
+        bytes: bytes,
+        fileName: file.name,
+        objectName: objectName,
+        contentType: contentType,
+        uploadedBy: user.uid,
       );
-      uploaded = true;
-
-      await documentRef.set({
-        'fileName': file.name,
-        'objectName': objectName,
-        'storagePath': storagePath,
-        'contentType': contentType,
-        'sizeBytes': bytes.length,
-        'uploadedBy': user.uid,
-        'uploadedAt': FieldValue.serverTimestamp(),
-      });
-      _message('تم رفع المرفق وحفظ بياناته.');
+      _message('تم حفظ المرفق ضمن قاعدة البيانات.');
     } on FirebaseException catch (error) {
-      if (uploaded) {
-        try {
-          await storageRef.delete();
-        } catch (_) {
-          // The Storage object may remain if cleanup is also denied.
-        }
+      if (error.code == 'permission-denied' || error.code == 'unauthorized') {
+        _message('ليست لديك صلاحية رفع المرفقات.');
+      } else if (error.code == 'resource-exhausted') {
+        _message('تم بلوغ أحد حدود الحصة المجانية لقاعدة البيانات.');
+      } else {
+        _message('تعذر حفظ الملف. تحقق من اتصال Firestore وقواعده.');
       }
-      _message(error.code == 'unauthorized'
-          ? 'ليست لديك صلاحية رفع المرفقات.'
-          : 'تعذر رفع الملف. تحقق من تفعيل Firebase Storage وقواعده.');
     } catch (_) {
-      if (uploaded) {
-        try {
-          await storageRef.delete();
-        } catch (_) {
-          // Keep the original upload error as the user-facing result.
-        }
-      }
       _message('حدث خطأ أثناء حفظ المرفق.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _copyLink(Map<String, dynamic> data) async {
+  Future<void> _shareOrCopyDocument(
+    QueryDocumentSnapshot<Map<String, dynamic>> document,
+  ) async {
+    final data = document.data();
+    if (data['storageProvider'] != 'firestore') {
+      await _copyLegacyStorageLink(data);
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final snapshot = await document.reference
+          .collection('chunks')
+          .orderBy('index')
+          .get();
+      if (snapshot.docs.isEmpty) {
+        throw StateError('لا توجد أجزاء للملف.');
+      }
+
+      final builder = BytesBuilder(copy: false);
+      for (var index = 0; index < snapshot.docs.length; index++) {
+        final chunk = snapshot.docs[index].data();
+        final payload = chunk['payload'];
+        if (chunk['index'] != index || payload is! String) {
+          throw StateError('بيانات الملف غير مكتملة.');
+        }
+        builder.add(base64Decode(payload));
+      }
+
+      final bytes = builder.takeBytes();
+      final expectedSize = data['sizeBytes'];
+      if (expectedSize is! int || bytes.length != expectedSize) {
+        throw StateError('حجم الملف لا يطابق بياناته المحفوظة.');
+      }
+
+      final fileName = data['fileName'] as String? ?? 'employee-file';
+      final contentType =
+          data['contentType'] as String? ?? 'application/octet-stream';
+      final renderBox = context.findRenderObject() as RenderBox?;
+      final origin = renderBox == null
+          ? null
+          : renderBox.localToGlobal(Offset.zero) & renderBox.size;
+
+      await Share.shareXFiles(
+        [
+          XFile.fromData(
+            bytes,
+            name: fileName,
+            mimeType: contentType,
+          ),
+        ],
+        subject: fileName,
+        text: 'مرفق الموظف: $fileName',
+        sharePositionOrigin: origin,
+      );
+      _message('تم فتح خيارات مشاركة الملف أو حفظه.');
+    } on FirebaseException catch (error) {
+      _message(error.code == 'permission-denied'
+          ? 'ليست لديك صلاحية قراءة هذا الملف.'
+          : 'تعذر تحميل الملف من قاعدة البيانات.');
+    } catch (_) {
+      _message('تعذر تجهيز الملف للمشاركة؛ قد تكون بياناته غير مكتملة.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _copyLegacyStorageLink(Map<String, dynamic> data) async {
     final storagePath = data['storagePath'];
     if (storagePath is! String || storagePath.isEmpty) {
       _message('مسار الملف غير متاح.');
@@ -195,9 +304,11 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
       final url =
           await FirebaseStorage.instance.ref(storagePath).getDownloadURL();
       await Clipboard.setData(ClipboardData(text: url));
-      _message('تم نسخ الرابط. يحتوي على رمز وصول؛ لا ترسله إلا لمن تسمح لهم المؤسسة برؤية الملف.');
+      _message(
+        'تم نسخ رابط الملف. يحتوي على رمز وصول؛ لا ترسله إلا لمن تسمح لهم المؤسسة برؤية الملف.',
+      );
     } on FirebaseException {
-      _message('تعذر إنشاء رابط الملف. تحقق من صلاحية الوصول.');
+      _message('تعذر إنشاء رابط الملف القديم. تحقق من صلاحية الوصول.');
     } catch (_) {
       _message('تعذر نسخ رابط الملف.');
     }
@@ -229,16 +340,25 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
 
     setState(() => _busy = true);
     try {
-      final storagePath = document.data()['storagePath'];
-      if (storagePath is String && storagePath.isNotEmpty) {
-        await FirebaseStorage.instance.ref(storagePath).delete();
+      final data = document.data();
+      if (data['storageProvider'] == 'firestore') {
+        await _deleteFirestoreChunks(document.reference);
+      } else {
+        final storagePath = data['storagePath'];
+        if (storagePath is String && storagePath.isNotEmpty) {
+          try {
+            await FirebaseStorage.instance.ref(storagePath).delete();
+          } on FirebaseException catch (error) {
+            if (error.code != 'object-not-found') rethrow;
+          }
+        }
       }
       await document.reference.delete();
       _message('تم حذف المرفق.');
     } on FirebaseException catch (error) {
-      _message(error.code == 'unauthorized'
+      _message(error.code == 'permission-denied'
           ? 'حذف المرفقات متاح للمالك ومسؤول المؤسسة فقط.'
-          : 'تعذر حذف الملف. قد يكون غير موجود في Storage.');
+          : 'تعذر حذف الملف. تحقق من صلاحية الوصول.');
     } catch (_) {
       _message('حدث خطأ أثناء حذف المرفق.');
     } finally {
@@ -301,7 +421,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'PDF أو JPEG أو PNG أو WebP • حتى 10 MB لكل ملف',
+              'PDF أو JPEG أو PNG أو WebP • حتى 10 MB لكل ملف • الحفظ ضمن حصة Firestore المجانية',
               style: TextStyle(color: AppTheme.muted, fontSize: 10),
             ),
             const SizedBox(height: 5),
@@ -321,7 +441,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
                   if (snapshot.hasError) {
                     return const Center(
                       child: Text(
-                        'تعذر تحميل قائمة المرفقات. تحقق من قواعد Firestore وStorage.',
+                        'تعذر تحميل قائمة المرفقات. تحقق من قواعد Firestore.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppTheme.muted, fontSize: 11),
                       ),
@@ -377,10 +497,10 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
                           spacing: 0,
                           children: [
                             IconButton(
-                              tooltip: 'نسخ رابط الملف',
+                              tooltip: 'مشاركة الملف أو حفظه',
                               onPressed:
-                                  _busy ? null : () => _copyLink(data),
-                              icon: const Icon(Icons.link_rounded, size: 18),
+                                  _busy ? null : () => _shareOrCopyDocument(document),
+                              icon: const Icon(Icons.share_outlined, size: 18),
                             ),
                             if (widget.canDelete)
                               IconButton(
