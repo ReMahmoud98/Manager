@@ -44,6 +44,43 @@ class NotificationsDialog extends StatelessWidget {
     }
   }
 
+  Future<void> _markAllRead(
+    BuildContext context,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> records,
+  ) async {
+    final unread = records
+        .where((record) => record.data()['read'] != true)
+        .toList();
+    if (unread.isEmpty) return;
+
+    try {
+      final batch = FirebaseFirestore.instance.batch();
+      for (final record in unread) {
+        batch.update(record.reference, {
+          'read': true,
+          'readAt': FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    } on FirebaseException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.code == 'permission-denied'
+              ? 'تعذر تحديث بعض الإشعارات بسبب الصلاحيات.'
+              : 'تعذر تعليم الإشعارات كمقروءة. حاول مجددًا.'),
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('حدث خطأ أثناء تحديث الإشعارات.'),
+        ),
+      );
+    }
+  }
+
   IconData _iconFor(String type) => switch (type) {
         'leave.request' => Icons.event_note_outlined,
         'leave.decision' => Icons.event_available_outlined,
@@ -141,12 +178,24 @@ class NotificationsDialog extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '$unread غير مقروء • آخر ${records.length} إشعار',
-                  style: const TextStyle(
-                    color: AppTheme.muted,
-                    fontSize: 10,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$unread غير مقروء • آخر ${records.length} إشعار',
+                        style: const TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                    if (unread > 0)
+                      TextButton.icon(
+                        onPressed: () => _markAllRead(context, records),
+                        icon: const Icon(Icons.done_all_rounded, size: 15),
+                        label: const Text('تعليم الكل'),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Expanded(
