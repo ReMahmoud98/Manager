@@ -28,6 +28,7 @@ class ManagerFormLayout extends StatelessWidget {
             final compact = constraints.maxWidth < 480;
             final short = constraints.maxHeight < 720;
             return SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.symmetric(
                 horizontal: compact ? 18 : 28,
                 vertical: short ? 16 : 28,
