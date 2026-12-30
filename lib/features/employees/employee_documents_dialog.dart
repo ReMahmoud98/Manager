@@ -63,12 +63,18 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
       return;
     }
 
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
-      allowMultiple: false,
-      withData: true,
-    );
+    FilePickerResult? result;
+    try {
+      result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+        allowMultiple: false,
+        withData: true,
+      );
+    } catch (_) {
+      _message('تعذر فتح نافذة اختيار الملفات على هذا الجهاز.');
+      return;
+    }
     if (result == null || result.files.isEmpty || !mounted) return;
 
     final file = result.files.single;
@@ -165,7 +171,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
       final url =
           await FirebaseStorage.instance.ref(storagePath).getDownloadURL();
       await Clipboard.setData(ClipboardData(text: url));
-      _message('تم نسخ رابط الملف. شاركه مع الأشخاص المخولين فقط.');
+      _message('تم نسخ الرابط. يحتوي على رمز وصول؛ لا ترسله إلا لمن تسمح لهم المؤسسة برؤية الملف.');
     } on FirebaseException {
       _message('تعذر إنشاء رابط الملف. تحقق من صلاحية الوصول.');
     } catch (_) {
@@ -272,6 +278,11 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
             const SizedBox(height: 8),
             const Text(
               'PDF أو JPEG أو PNG أو WebP • حتى 10 MB لكل ملف',
+              style: TextStyle(color: AppTheme.muted, fontSize: 10),
+            ),
+            const SizedBox(height: 5),
+            const Text(
+              'رابط الملف يمنح الوصول لمن يمتلكه؛ تعامل معه كمعلومة سرية.',
               style: TextStyle(color: AppTheme.muted, fontSize: 10),
             ),
             const SizedBox(height: 12),
