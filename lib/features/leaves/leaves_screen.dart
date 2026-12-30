@@ -661,7 +661,7 @@ class _LeaveRequestDialogState extends State<_LeaveRequestDialog> {
     return AlertDialog(
       title: const Text('طلب إجازة جديد'),
       content: SizedBox(
-        width: 420,
+        width: MediaQuery.sizeOf(context).width * 0.88,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
