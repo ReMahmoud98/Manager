@@ -9,6 +9,7 @@ import '../attendance/employee_attendance_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../employees/employees_screen.dart';
 import '../leaves/leaves_screen.dart';
+import '../notifications/notifications_dialog.dart';
 import '../payroll/payroll_screen.dart';
 import '../projects/projects_screen.dart';
 import '../reports/reports_screen.dart';
@@ -152,6 +153,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       _TopBar(
                         title: _destinations[_selectedIndex].label,
+                        orgId: widget.orgId,
                         onSignOut: () async {
                           await FirebaseAuth.instance.signOut();
                         },
@@ -437,9 +439,14 @@ class _SidebarItem extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.onSignOut});
+  const _TopBar({
+    required this.title,
+    required this.orgId,
+    required this.onSignOut,
+  });
 
   final String title;
+  final String orgId;
   final VoidCallback onSignOut;
 
   @override
@@ -488,6 +495,71 @@ class _TopBar extends StatelessWidget {
                 ),
               ),
             ),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('organizations')
+                .doc(orgId)
+                .collection('notifications')
+                .where('uid', isEqualTo: user?.uid ?? '')
+                .limit(50)
+                .snapshots(),
+            builder: (context, snapshot) {
+              final unread = snapshot.data?.docs
+                      .where((doc) => doc.data()['read'] != true)
+                      .length ??
+                  0;
+              return IconButton(
+                tooltip: unread == 0
+                    ? 'الإشعارات'
+                    : 'الإشعارات • $unread غير مقروء',
+                onPressed: user == null
+                    ? null
+                    : () => showDialog<void>(
+                          context: context,
+                          builder: (_) =>
+                              NotificationsDialog(orgId: orgId),
+                        ),
+                style: IconButton.styleFrom(
+                  backgroundColor: AppTheme.canvas,
+                  foregroundColor: AppTheme.ink,
+                ),
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.notifications_none_rounded, size: 19),
+                    if (unread > 0)
+                      Positioned(
+                        top: -6,
+                        right: -7,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 15,
+                            minHeight: 15,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 3,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            unread > 9 ? '9+' : unread.toString(),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'تسجيل الخروج',
             onPressed: onSignOut,
