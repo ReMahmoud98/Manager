@@ -7,6 +7,7 @@ import '../attendance/attendance_repository.dart';
 import '../attendance/attendance_screen.dart';
 import '../employees/employees_screen.dart';
 import '../leaves/leaves_screen.dart';
+import '../projects/projects_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.orgId, required this.role});
@@ -43,6 +44,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
         const _Destination(
+          label: 'المشاريع',
+          icon: Icons.apartment_outlined,
+          selectedIcon: Icons.apartment_rounded,
+        ),
+        const _Destination(
           label: 'الإجازات',
           icon: Icons.event_note_outlined,
           selectedIcon: Icons.event_note_rounded,
@@ -66,7 +72,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         role: widget.role,
         onOpenEmployees: _canManage ? () => _select(1) : null,
         onOpenAttendance: _canManage ? () => _select(2) : null,
-        onOpenLeaves: () => _select(_canManage ? 3 : 1),
+        onOpenProjects: () => _select(_canManage ? 3 : 1),
+        onOpenLeaves: () => _select(_canManage ? 4 : 2),
       );
     }
     if (_canManage && _selectedIndex == 1) {
@@ -76,6 +83,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return AttendanceScreen(orgId: widget.orgId);
     }
     if (_selectedIndex == (_canManage ? 3 : 1)) {
+      return ProjectsScreen(orgId: widget.orgId, role: widget.role);
+    }
+    if (_selectedIndex == (_canManage ? 4 : 2)) {
       return LeavesScreen(orgId: widget.orgId, role: widget.role);
     }
     return _OverviewPage(orgId: widget.orgId, role: widget.role);
@@ -368,6 +378,7 @@ class _OverviewPage extends StatelessWidget {
     required this.role,
     this.onOpenEmployees,
     this.onOpenAttendance,
+    this.onOpenProjects,
     this.onOpenLeaves,
   });
 
@@ -375,6 +386,7 @@ class _OverviewPage extends StatelessWidget {
   final String role;
   final VoidCallback? onOpenEmployees;
   final VoidCallback? onOpenAttendance;
+  final VoidCallback? onOpenProjects;
   final VoidCallback? onOpenLeaves;
 
   bool get _canManage =>
@@ -499,6 +511,15 @@ class _OverviewPage extends StatelessWidget {
                             title: 'الحضور والانصراف',
                             subtitle: 'متابعة سجلات الدوام وتسجيل الانصراف',
                             onTap: onOpenAttendance,
+                          ),
+                        ),
+                        SizedBox(
+                          width: width >= 720 ? (width - 14) / 2 : width,
+                          child: _QuickActionCard(
+                            icon: Icons.apartment_outlined,
+                            title: 'المشاريع ومواقع العمل',
+                            subtitle: 'عرض المشاريع وتنظيم مواقع التنفيذ',
+                            onTap: onOpenProjects,
                           ),
                         ),
                         SizedBox(
