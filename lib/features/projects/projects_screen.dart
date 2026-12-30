@@ -211,7 +211,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               final narrow = constraints.maxWidth < 520;
               final horizontal = narrow ? 16.0 : 28.0;
               final availableWidth =
-                  (constraints.maxWidth - horizontal * 2).clamp(0.0, double.infinity.toDouble();
+                  (constraints.maxWidth - horizontal * 2)
+                  .clamp(0.0, double.infinity)
+                  .toDouble();
               final maxWidth =
                   availableWidth > 1120 ? 1120.0 : availableWidth;
               final contentWidth = maxWidth;
