@@ -392,7 +392,7 @@ export const revokeEmployeeInvite = onCall(
     if (!EMAIL_PATTERN.test(email)) {
       throw new HttpsError("invalid-argument", "صيغة البريد الإلكتروني غير صحيحة.");
     }
-    const callerRole = await requirePayrollManager(orgId, callerUid);
+    const callerRole = await requireOrganizationManager(orgId, callerUid);
 
     const organizationRef = db.collection("organizations").doc(orgId);
     const invitationId = invitationDocumentId(email);
@@ -461,7 +461,7 @@ function requireCents(value: unknown, field: string, allowZero = true): number {
   return value;
 }
 
-async function requirePayrollManager(
+async function requireOrganizationManager(
   orgId: string,
   uid: string,
 ): Promise<string> {
@@ -477,7 +477,7 @@ async function requirePayrollManager(
   }
   const role = member.get("role");
   if (!["owner", "admin", "manager"].includes(role)) {
-    throw new HttpsError("permission-denied", "لا تملك صلاحية إدارة الرواتب.");
+    throw new HttpsError("permission-denied", "لا تملك صلاحية تنفيذ هذه العملية.");
   }
   return String(role);
 }
@@ -516,7 +516,7 @@ export const createPayrollRecord = onCall(
         ? input.note.trim().slice(0, 500)
         : "";
 
-    await requirePayrollManager(orgId, callerUid);
+    await requireOrganizationManager(orgId, callerUid);
 
     const organizationRef = db.collection("organizations").doc(orgId);
     const employeeRef = organizationRef.collection("employees").doc(employeeId);
@@ -599,7 +599,7 @@ export const markPayrollPaid = onCall(
       128,
     );
 
-    await requirePayrollManager(orgId, callerUid);
+    await requireOrganizationManager(orgId, callerUid);
     const organizationRef = db.collection("organizations").doc(orgId);
     const payrollRef = organizationRef.collection("payroll").doc(payrollId);
     const auditRef = organizationRef.collection("auditLogs").doc();
