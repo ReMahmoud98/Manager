@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_theme.dart';
+import 'employee_documents_dialog.dart';
 import 'employee_invitation_repository.dart';
 import 'employee_repository.dart';
 
@@ -195,6 +196,21 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _openEmployeeDocuments(
+    String employeeId,
+    String employeeName,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => EmployeeDocumentsDialog(
+        orgId: widget.orgId,
+        employeeId: employeeId,
+        employeeName: employeeName,
+        canDelete: _canDelete,
+      ),
+    );
   }
 
   Future<void> _editEmployee(
@@ -485,6 +501,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 canManage: _canManage,
                                 canDelete: _canDelete,
                                 busy: _busy,
+                                onDocuments: () =>
+                                    _openEmployeeDocuments(employee.id, name),
                                 onEdit: () =>
                                     _editEmployee(employee.id, data),
                                 onToggle: () =>
@@ -518,6 +536,7 @@ class _EmployeeCard extends StatelessWidget {
     required this.canManage,
     required this.canDelete,
     required this.busy,
+    required this.onDocuments,
     required this.onEdit,
     required this.onToggle,
     required this.onDelete,
@@ -532,6 +551,7 @@ class _EmployeeCard extends StatelessWidget {
   final bool canManage;
   final bool canDelete;
   final bool busy;
+  final VoidCallback onDocuments;
   final VoidCallback onEdit;
   final VoidCallback onToggle;
   final VoidCallback onDelete;
@@ -649,6 +669,9 @@ class _EmployeeCard extends StatelessWidget {
                 tooltip: 'إجراءات الموظف',
                 onSelected: (action) {
                   switch (action) {
+                    case 'documents':
+                      onDocuments();
+                      break;
                     case 'edit':
                       onEdit();
                       break;
@@ -661,6 +684,10 @@ class _EmployeeCard extends StatelessWidget {
                   }
                 },
                 itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'documents',
+                    child: Text('المرفقات'),
+                  ),
                   const PopupMenuItem(
                     value: 'edit',
                     child: Text('تعديل البيانات'),
