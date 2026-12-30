@@ -372,6 +372,64 @@ export const acceptEmployeeInvite = onCall(
 );
 
 
+export const revokeEmployeeInvite = onCall(
+  { region: REGION, timeoutSeconds: 15, maxInstances: 20 },
+  async (request) => {
+    const callerUid = requireCaller(request.auth?.uid);
+    const orgId = requireText(
+      (request.data as { orgId?: unknown } | undefined)?.orgId,
+      "معرّف المؤسسة",
+      1,
+      128,
+    );
+    const email = requireText(
+      (request.data as { email?: unknown } | undefined)?.email,
+      "البريد الإلكتروني",
+      5,
+      254,
+    ).toLowerCase();
+
+    if (!EMAIL_PATTERN.test(email)) {
+      throw new HttpsError("invalid-argument", "صيغة البريد الإلكتروني غير صحيحة.");
+    }
+    await requirePayrollManager(orgId, callerUid);
+
+    const organizationRef = db.collection("organizations").doc(orgId);
+    const invitationId = invitationDocumentId(email);
+    const invitationRef =
+      organizationRef.collection("invitations").doc(invitationId);
+    const auditRef = organizationRef.collection("auditLogs").doc();
+
+    await db.runTransaction(async (transaction) => {
+      const invitation = await transaction.get(invitationRef);
+      if (!invitation.exists) {
+        throw new HttpsError("not-found", "لا توجد دعوة لهذا البريد الإلكتروني.");
+      }
+      if (invitation.get("status") !== "pending") {
+        throw new HttpsError(
+          "failed-precondition",
+          "الدعوة لم تعد معلّقة ولا يمكن إلغاؤها.",
+        );
+      }
+
+      transaction.update(invitationRef, {
+        status: "revoked",
+        revokedBy: callerUid,
+        revokedAt: FieldValue.serverTimestamp(),
+        tokenHash: FieldValue.delete(),
+      });
+      transaction.create(auditRef, {
+        action: "employee.invite.revoked",
+        actorUid: callerUid,
+        invitationId,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return { revoked: true };
+  },
+);
+
 type PayrollInput = {
   orgId?: unknown;
   employeeId?: unknown;
