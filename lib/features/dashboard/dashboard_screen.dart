@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../attendance/attendance_repository.dart';
 import '../attendance/attendance_screen.dart';
+import '../expenses/expenses_screen.dart';
 import '../employees/employees_screen.dart';
 import '../leaves/leaves_screen.dart';
 import '../projects/projects_screen.dart';
@@ -48,6 +49,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           icon: Icons.apartment_outlined,
           selectedIcon: Icons.apartment_rounded,
         ),
+        if (_canManage)
+          const _Destination(
+            label: 'المصروفات',
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long_rounded,
+          ),
         const _Destination(
           label: 'الإجازات',
           icon: Icons.event_note_outlined,
@@ -73,7 +80,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         onOpenEmployees: _canManage ? () => _select(1) : null,
         onOpenAttendance: _canManage ? () => _select(2) : null,
         onOpenProjects: () => _select(_canManage ? 3 : 1),
-        onOpenLeaves: () => _select(_canManage ? 4 : 2),
+        onOpenExpenses: _canManage ? () => _select(4) : null,
+        onOpenLeaves: () => _select(_canManage ? 5 : 2),
       );
     }
     if (_canManage && _selectedIndex == 1) {
@@ -85,7 +93,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_selectedIndex == (_canManage ? 3 : 1)) {
       return ProjectsScreen(orgId: widget.orgId, role: widget.role);
     }
-    if (_selectedIndex == (_canManage ? 4 : 2)) {
+    if (_canManage && _selectedIndex == 4) {
+      return ExpensesScreen(orgId: widget.orgId, role: widget.role);
+    }
+    if (_selectedIndex == (_canManage ? 5 : 2)) {
       return LeavesScreen(orgId: widget.orgId, role: widget.role);
     }
     return _OverviewPage(orgId: widget.orgId, role: widget.role);
@@ -379,6 +390,7 @@ class _OverviewPage extends StatelessWidget {
     this.onOpenEmployees,
     this.onOpenAttendance,
     this.onOpenProjects,
+    this.onOpenExpenses,
     this.onOpenLeaves,
   });
 
@@ -387,6 +399,7 @@ class _OverviewPage extends StatelessWidget {
   final VoidCallback? onOpenEmployees;
   final VoidCallback? onOpenAttendance;
   final VoidCallback? onOpenProjects;
+  final VoidCallback? onOpenExpenses;
   final VoidCallback? onOpenLeaves;
 
   bool get _canManage =>
@@ -501,6 +514,11 @@ class _OverviewPage extends StatelessWidget {
                           tint: AppTheme.softRose,
                         ),
                       ),
+                      if (_canManage)
+                        SizedBox(
+                          width: cardWidth,
+                          child: _ExpensesTotalMetric(orgId: orgId),
+                        ),
                     ],
                   ),
                   if (_canManage) ...[
@@ -543,6 +561,16 @@ class _OverviewPage extends StatelessWidget {
                             onTap: onOpenProjects,
                           ),
                         ),
+                        if (onOpenExpenses != null)
+                          SizedBox(
+                            width: width >= 720 ? (width - 14) / 2 : width,
+                            child: _QuickActionCard(
+                              icon: Icons.receipt_long_outlined,
+                              title: 'المصروفات',
+                              subtitle: 'تسجيل المصروفات ومراجعة إجماليها',
+                              onTap: onOpenExpenses,
+                            ),
+                          ),
                         SizedBox(
                           width: width >= 720 ? (width - 14) / 2 : width,
                           child: _QuickActionCard(
@@ -697,6 +725,44 @@ class _LiveMetric extends StatelessWidget {
           value: value,
           icon: icon,
           tint: tint,
+        );
+      },
+    );
+  }
+}
+
+class _ExpensesTotalMetric extends StatelessWidget {
+  const _ExpensesTotalMetric({required this.orgId});
+
+  final String orgId;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('organizations')
+          .doc(orgId)
+          .collection('expenses')
+          .snapshots(),
+      builder: (context, snapshot) {
+        final total = snapshot.hasData
+            ? snapshot.data!.docs.fold<double>(
+                0,
+                (sum, doc) =>
+                    sum + ((doc.data()['amount'] as num?)?.toDouble() ?? 0),
+              )
+            : 0.0;
+        final value = snapshot.hasData
+            ? total.toStringAsFixed(2) + ' ₪'
+            : snapshot.hasError
+                ? '—'
+                : '…';
+        return _MetricSurface(
+          title: 'المصروفات',
+          description: 'إجمالي المصروفات المسجلة',
+          value: value,
+          icon: Icons.receipt_long_outlined,
+          tint: AppTheme.softRose,
         );
       },
     );
