@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import 'employee_repository.dart';
 
 class EmployeesScreen extends StatefulWidget {
@@ -14,6 +15,8 @@ class EmployeesScreen extends StatefulWidget {
 }
 
 class _EmployeesScreenState extends State<EmployeesScreen> {
+  final _searchController = TextEditingController();
+  String _statusFilter = 'all';
   bool _busy = false;
 
   bool get _canManage =>
@@ -22,6 +25,12 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
 
   EmployeeRepository get _repository =>
       EmployeeRepository(FirebaseFirestore.instance);
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _showMessage(String message) {
     if (!mounted) return;
@@ -35,7 +44,6 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       builder: (_) => const _EmployeeFormDialog(),
     );
     if (draft == null || !mounted) return;
-
     setState(() => _busy = true);
     try {
       await _repository.createEmployee(
@@ -71,7 +79,6 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       ),
     );
     if (draft == null || !mounted) return;
-
     setState(() => _busy = true);
     try {
       await _repository.updateEmployee(
@@ -130,7 +137,6 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-
     setState(() => _busy = true);
     try {
       await _repository.deleteEmployee(
@@ -147,17 +153,39 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     }
   }
 
+  bool _matches(Map<String, dynamic> data) {
+    final active = data['active'] == true;
+    if (_statusFilter == 'active' && !active) return false;
+    if (_statusFilter == 'inactive' && active) return false;
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    final haystack = [
+      data['fullName'],
+      data['phone'],
+      data['jobTitle'],
+    ].whereType<String>().join(' ').toLowerCase();
+    return haystack.contains(query);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('إدارة الموظفين')),
-      floatingActionButton: _canManage
-          ? FloatingActionButton.extended(
-              onPressed: _busy ? null : _addEmployee,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: const Text('إضافة موظف'),
-            )
-          : null,
+      appBar: AppBar(
+        title: const Text('إدارة الموظفين'),
+        actions: [
+          if (_busy)
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: 20),
+              child: Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: _repository.watchEmployees(widget.orgId),
         builder: (context, snapshot) {
@@ -165,84 +193,164 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const _EmployeesMessage(
-              icon: Icons.cloud_off_rounded,
-              message:
-                  'تعذر تحميل الموظفين. تحقق من اتصال الإنترنت وصلاحيات Firestore.',
-            );
-          }
-          final employees = snapshot.data?.docs ?? [];
-          if (employees.isEmpty) {
-            return const _EmployeesMessage(
-              icon: Icons.groups_2_outlined,
-              message: 'لا يوجد موظفون بعد.',
+            return const _EmployeesEmptyState(
+              icon: Icons.cloud_off_outlined,
+              title: 'تعذر تحميل قائمة الموظفين',
+              description:
+                  'تحقق من اتصال الإنترنت وصلاحيات Firestore ثم حاول مرة أخرى.',
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-            itemCount: employees.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final employee = employees[index];
-              final data = employee.data();
-              final name = data['fullName'] as String? ?? 'موظف بدون اسم';
-              final jobTitle = data['jobTitle'] as String? ?? 'غير محدد';
-              final phone = data['phone'] as String? ?? '';
-              final active = data['active'] == true;
+          final allEmployees = snapshot.data?.docs ?? [];
+          final employees =
+              allEmployees.where((doc) => _matches(doc.data())).toList()
+                ..sort((a, b) {
+                  final aName = a.data()['fullName'] as String? ?? '';
+                  final bName = b.data()['fullName'] as String? ?? '';
+                  return aName.toLowerCase().compareTo(bName.toLowerCase());
+                });
+          final activeCount = allEmployees
+              .where((doc) => doc.data()['active'] == true)
+              .length;
 
-              return Card(
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor:
-                        Theme.of(context).colorScheme.primaryContainer,
-                    child: const Icon(Icons.badge_outlined),
-                  ),
-                  title: Text(
-                    name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text([
-                    jobTitle,
-                    if (phone.isNotEmpty) phone,
-                    active ? 'نشط' : 'متوقف',
-                  ].join(' • ')),
-                  trailing: _canManage
-                      ? PopupMenuButton<String>(
-                          enabled: !_busy,
-                          onSelected: (action) {
-                            switch (action) {
-                              case 'edit':
-                                _editEmployee(employee.id, data);
-                                break;
-                              case 'toggle':
-                                _toggleEmployee(employee.id, active);
-                                break;
-                              case 'delete':
-                                _deleteEmployee(employee.id, name);
-                                break;
-                            }
-                          },
-                          itemBuilder: (context) => [
-                            const PopupMenuItem(
-                              value: 'edit',
-                              child: Text('تعديل البيانات'),
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final maxWidth = constraints.maxWidth > 1120
+                  ? 1120.0
+                  : constraints.maxWidth;
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: constraints.maxWidth < 500 ? 16 : 28,
+                  vertical: 24,
+                ),
+                child: Center(
+                  child: SizedBox(
+                    width: maxWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'فريق العمل',
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    '${allEmployees.length} موظف • $activeCount نشط',
+                                    style: const TextStyle(
+                                      color: AppTheme.muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            PopupMenuItem(
-                              value: 'toggle',
-                              child: Text(active ? 'إيقاف الموظف' : 'تفعيل الموظف'),
-                            ),
-                            if (_canDelete)
-                              const PopupMenuItem(
-                                value: 'delete',
-                                child: Text('حذف الموظف'),
+                            if (_canManage)
+                              FilledButton.icon(
+                                onPressed: _busy ? null : _addEmployee,
+                                icon: const Icon(Icons.add_rounded, size: 19),
+                                label: const Text('إضافة موظف'),
                               ),
                           ],
-                        )
-                      : Icon(
-                          active ? Icons.check_circle : Icons.pause_circle,
-                          color: active ? Colors.green : Colors.grey,
                         ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _searchController,
+                                onChanged: (_) => setState(() {}),
+                                decoration: const InputDecoration(
+                                  hintText: 'ابحث بالاسم أو الهاتف أو الوظيفة',
+                                  prefixIcon: Icon(Icons.search_rounded),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            SizedBox(
+                              width: constraints.maxWidth < 420 ? 112 : 148,
+                              child: DropdownButtonFormField<String>(
+                                value: _statusFilter,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'الحالة',
+                                  isDense: true,
+                                ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'all',
+                                    child: Text('الكل'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'active',
+                                    child: Text('نشط'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'inactive',
+                                    child: Text('متوقف'),
+                                  ),
+                                ],
+                                onChanged: (value) => setState(
+                                  () => _statusFilter = value ?? 'all',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        if (employees.isEmpty)
+                          _EmployeesEmptyState(
+                            icon: allEmployees.isEmpty
+                                ? Icons.groups_outlined
+                                : Icons.search_off_rounded,
+                            title: allEmployees.isEmpty
+                                ? 'لا يوجد موظفون بعد'
+                                : 'لا توجد نتائج مطابقة',
+                            description: allEmployees.isEmpty
+                                ? 'ابدأ بإضافة أول موظف إلى فريق العمل.'
+                                : 'جرّب تغيير كلمات البحث أو عامل التصفية.',
+                          )
+                        else
+                          ...employees.map((employee) {
+                            final data = employee.data();
+                            final name =
+                                data['fullName'] as String? ?? 'موظف بدون اسم';
+                            final title =
+                                data['jobTitle'] as String? ?? 'غير محدد';
+                            final phone = data['phone'] as String? ?? '';
+                            final active = data['active'] == true;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: _EmployeeCard(
+                                name: name,
+                                jobTitle: title,
+                                phone: phone,
+                                active: active,
+                                canManage: _canManage,
+                                canDelete: _canDelete,
+                                busy: _busy,
+                                onEdit: () =>
+                                    _editEmployee(employee.id, data),
+                                onToggle: () =>
+                                    _toggleEmployee(employee.id, active),
+                                onDelete: () =>
+                                    _deleteEmployee(employee.id, name),
+                              ),
+                            );
+                          }),
+                      ],
+                    ),
+                  ),
                 ),
               );
             },
@@ -253,25 +361,179 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   }
 }
 
-class _EmployeesMessage extends StatelessWidget {
-  const _EmployeesMessage({required this.icon, required this.message});
+class _EmployeeCard extends StatelessWidget {
+  const _EmployeeCard({
+    required this.name,
+    required this.jobTitle,
+    required this.phone,
+    required this.active,
+    required this.canManage,
+    required this.canDelete,
+    required this.busy,
+    required this.onEdit,
+    required this.onToggle,
+    required this.onDelete,
+  });
 
-  final IconData icon;
-  final String message;
+  final String name;
+  final String jobTitle;
+  final String phone;
+  final bool active;
+  final bool canManage;
+  final bool canDelete;
+  final bool busy;
+  final VoidCallback onEdit;
+  final VoidCallback onToggle;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return Card(
       child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
           children: [
-            Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 14),
-            Text(message, textAlign: TextAlign.center),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppTheme.softBlue,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(
+                Icons.person_outline_rounded,
+                color: AppTheme.primary,
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      color: AppTheme.ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      jobTitle,
+                      if (phone.isNotEmpty) phone,
+                    ].join('  •  '),
+                    style: const TextStyle(
+                      color: AppTheme.muted,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: active ? AppTheme.softGreen : AppTheme.canvas,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                active ? 'نشط' : 'متوقف',
+                style: TextStyle(
+                  color: active
+                      ? const Color(0xFF52745D)
+                      : AppTheme.muted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (canManage)
+              PopupMenuButton<String>(
+                enabled: !busy,
+                tooltip: 'إجراءات الموظف',
+                onSelected: (action) {
+                  switch (action) {
+                    case 'edit':
+                      onEdit();
+                      break;
+                    case 'toggle':
+                      onToggle();
+                      break;
+                    case 'delete':
+                      onDelete();
+                      break;
+                  }
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('تعديل البيانات'),
+                  ),
+                  PopupMenuItem(
+                    value: 'toggle',
+                    child: Text(active ? 'إيقاف الموظف' : 'تفعيل الموظف'),
+                  ),
+                  if (canDelete)
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('حذف الموظف'),
+                    ),
+                ],
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EmployeesEmptyState extends StatelessWidget {
+  const _EmployeesEmptyState({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 42),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppTheme.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 42, color: AppTheme.muted),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppTheme.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            description,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppTheme.muted,
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -321,42 +583,45 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
   Widget build(BuildContext context) {
     final isEditing = widget.initial != null;
     return AlertDialog(
-      title: Text(isEditing ? 'تعديل الموظف' : 'إضافة موظف'),
-      content: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _name,
-                autofocus: true,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'الاسم الكامل'),
-                validator: (value) =>
-                    value == null || value.trim().length < 2
-                        ? 'أدخل اسم الموظف.'
-                        : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'رقم الهاتف'),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _jobTitle,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(labelText: 'المسمى الوظيفي'),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty
-                        ? 'أدخل المسمى الوظيفي.'
-                        : null,
-                onFieldSubmitted: (_) => _submit(),
-              ),
-            ],
+      title: Text(isEditing ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'),
+      content: SizedBox(
+        width: 420,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _name,
+                  autofocus: true,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'الاسم الكامل'),
+                  validator: (value) =>
+                      value == null || value.trim().length < 2
+                          ? 'أدخل اسم الموظف.'
+                          : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'رقم الهاتف'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _jobTitle,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(labelText: 'المسمى الوظيفي'),
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty
+                          ? 'أدخل المسمى الوظيفي.'
+                          : null,
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+              ],
+            ),
           ),
         ),
       ),
