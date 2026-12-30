@@ -202,7 +202,7 @@ class _MobileNavigationBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        height: 70,
+        height: 76,
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: AppTheme.line)),
@@ -243,7 +243,7 @@ class _MobileNavigationItem extends StatelessWidget {
         ? 'الدوام'
         : destination.label;
     return SizedBox(
-      width: 84,
+      width: 88,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
         child: Material(
@@ -253,13 +253,13 @@ class _MobileNavigationItem extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 3),
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     selected ? destination.selectedIcon : destination.icon,
-                    size: 19,
+                    size: 21,
                     color: selected ? AppTheme.primary : AppTheme.muted,
                   ),
                   const SizedBox(height: 3),
@@ -269,7 +269,7 @@ class _MobileNavigationItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: selected ? AppTheme.ink : AppTheme.muted,
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight:
                           selected ? FontWeight.w700 : FontWeight.w500,
                     ),
