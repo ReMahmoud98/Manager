@@ -472,6 +472,27 @@ class _OverviewPage extends StatelessWidget {
                       ),
                       SizedBox(
                         width: cardWidth,
+                        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                          stream: FirebaseFirestore.instance
+                              .collection('organizations')
+                              .doc(orgId)
+                              .collection('projects')
+                              .snapshots(),
+                          builder: (context, snapshot) => _MetricSurface(
+                            title: 'المشاريع',
+                            description: 'مشاريع ومواقع العمل',
+                            value: snapshot.hasData
+                                ? snapshot.data!.size.toString()
+                                : snapshot.hasError
+                                    ? '—'
+                                    : '…',
+                            icon: Icons.apartment_outlined,
+                            tint: AppTheme.softBlue,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
                         child: const _StaticMetric(
                           title: 'الرواتب',
                           description: 'سيظهر الملخص عند تفعيل الوحدة',
