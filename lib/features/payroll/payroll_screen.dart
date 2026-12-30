@@ -756,7 +756,9 @@ class _PayrollDialogState extends State<_PayrollDialog> {
     return AlertDialog(
       title: Text('تسجيل راتب • ${widget.period}'),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width * 0.88,
+        width: MediaQuery.sizeOf(context).width * 0.88 > 440
+            ? 440
+            : MediaQuery.sizeOf(context).width * 0.88,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
