@@ -102,7 +102,8 @@ service cloud.firestore {
       }
 
       match /employees/{employeeId} {
-        allow read: if member(orgId);
+        // Employee directory contains personal contact details; managers only.
+        allow read: if manager(orgId);
         allow create: if manager(orgId)
           && request.resource.data.keys().hasOnly([
             'fullName', 'phone', 'jobTitle', 'active', 'createdAt', 'updatedAt'
@@ -122,7 +123,8 @@ service cloud.firestore {
       }
 
       match /attendance/{recordId} {
-        allow read: if member(orgId);
+        allow read: if manager(orgId)
+          || (member(orgId) && resource.data.uid == request.auth.uid);
         allow create: if member(orgId)
           && (manager(orgId) || request.resource.data.uid == request.auth.uid);
         allow update: if manager(orgId)
@@ -134,7 +136,8 @@ service cloud.firestore {
       }
 
       match /leaves/{leaveId} {
-        allow read: if member(orgId);
+        allow read: if manager(orgId)
+          || (member(orgId) && resource.data.uid == request.auth.uid);
         allow create: if member(orgId)
           && (manager(orgId) || request.resource.data.uid == request.auth.uid);
         allow update: if manager(orgId)
