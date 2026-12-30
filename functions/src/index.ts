@@ -355,3 +355,183 @@ export const acceptEmployeeInvite = onCall(
     return { accepted: true, orgId };
   },
 );
+
+
+type PayrollInput = {
+  orgId?: unknown;
+  employeeId?: unknown;
+  period?: unknown;
+  basePayCents?: unknown;
+  bonusCents?: unknown;
+  deductionCents?: unknown;
+  note?: unknown;
+};
+
+function requireCents(value: unknown, field: string, allowZero = true): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < (allowZero ? 0 : 1) ||
+    value > 100_000_000_000
+  ) {
+    throw new HttpsError("invalid-argument", `قيمة ${field} غير صالحة.`);
+  }
+  return value;
+}
+
+async function requirePayrollManager(
+  orgId: string,
+  uid: string,
+): Promise<void> {
+  const member = await db
+    .collection("organizations")
+    .doc(orgId)
+    .collection("members")
+    .doc(uid)
+    .get();
+
+  if (!member.exists || member.get("status") !== "active") {
+    throw new HttpsError("permission-denied", "لا توجد عضوية نشطة في المؤسسة.");
+  }
+  if (!["owner", "admin", "manager"].includes(member.get("role"))) {
+    throw new HttpsError("permission-denied", "لا تملك صلاحية إدارة الرواتب.");
+  }
+}
+
+function payrollRecordId(employeeId: string, period: string): string {
+  return createHash("sha256")
+    .update(employeeId + ":" + period)
+    .digest("hex");
+}
+
+export const createPayrollRecord = onCall(
+  { region: REGION, timeoutSeconds: 20, maxInstances: 20 },
+  async (request) => {
+    const callerUid = requireCaller(request.auth?.uid);
+    const input = (request.data ?? {}) as PayrollInput;
+    const orgId = requireText(input.orgId, "معرّف المؤسسة", 1, 128);
+    const employeeId = requireText(input.employeeId, "الموظف", 1, 128);
+    const period = requireText(input.period, "فترة الراتب", 7, 7);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+      throw new HttpsError("invalid-argument", "اختر شهرًا صحيحًا للراتب.");
+    }
+
+    const basePayCents = requireCents(input.basePayCents, "الراتب الأساسي", false);
+    const bonusCents = requireCents(input.bonusCents ?? 0, "المكافآت");
+    const deductionCents = requireCents(input.deductionCents ?? 0, "الخصومات");
+    const grossCents = basePayCents + bonusCents;
+    const netCents = grossCents - deductionCents;
+    if (!Number.isSafeInteger(grossCents) || netCents < 0) {
+      throw new HttpsError(
+        "invalid-argument",
+        "لا يمكن أن تتجاوز الخصومات مجموع الراتب والمكافآت.",
+      );
+    }
+    const note =
+      typeof input.note === "string"
+        ? input.note.trim().slice(0, 500)
+        : "";
+
+    await requirePayrollManager(orgId, callerUid);
+
+    const organizationRef = db.collection("organizations").doc(orgId);
+    const employeeRef = organizationRef.collection("employees").doc(employeeId);
+    const payrollId = payrollRecordId(employeeId, period);
+    const payrollRef = organizationRef.collection("payroll").doc(payrollId);
+
+    await db.runTransaction(async (transaction) => {
+      const [employee, existing] = await Promise.all([
+        transaction.get(employeeRef),
+        transaction.get(payrollRef),
+      ]);
+
+      if (!employee.exists) {
+        throw new HttpsError("not-found", "سجل الموظف غير موجود.");
+      }
+      if (existing.exists) {
+        throw new HttpsError(
+          "already-exists",
+          "يوجد سجل راتب لهذا الموظف في الشهر المحدد.",
+        );
+      }
+
+      const employeeData = employee.data() ?? {};
+      const employeeName = requireText(
+        employeeData.fullName,
+        "اسم الموظف",
+        2,
+        100,
+      );
+      const employeeUid =
+        typeof employeeData.uid === "string" ? employeeData.uid : null;
+
+      transaction.create(payrollRef, {
+        employeeId,
+        employeeName,
+        ...(employeeUid ? { uid: employeeUid } : {}),
+        period,
+        currency: "ILS",
+        basePayCents,
+        bonusCents,
+        deductionCents,
+        grossCents,
+        netCents,
+        note,
+        status: "pending",
+        createdBy: callerUid,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return { payrollId, period, netCents };
+  },
+);
+
+export const markPayrollPaid = onCall(
+  { region: REGION, timeoutSeconds: 15, maxInstances: 20 },
+  async (request) => {
+    const callerUid = requireCaller(request.auth?.uid);
+    const orgId = requireText(
+      (request.data as { orgId?: unknown } | undefined)?.orgId,
+      "معرّف المؤسسة",
+      1,
+      128,
+    );
+    const payrollId = requireText(
+      (request.data as { payrollId?: unknown } | undefined)?.payrollId,
+      "سجل الراتب",
+      1,
+      128,
+    );
+
+    await requirePayrollManager(orgId, callerUid);
+    const payrollRef = db
+      .collection("organizations")
+      .doc(orgId)
+      .collection("payroll")
+      .doc(payrollId);
+
+    await db.runTransaction(async (transaction) => {
+      const record = await transaction.get(payrollRef);
+      if (!record.exists) {
+        throw new HttpsError("not-found", "سجل الراتب غير موجود.");
+      }
+      if (record.get("status") !== "pending") {
+        throw new HttpsError(
+          "failed-precondition",
+          "تمت معالجة سجل الراتب مسبقًا.",
+        );
+      }
+
+      transaction.update(payrollRef, {
+        status: "paid",
+        paidBy: callerUid,
+        paidAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return { payrollId, status: "paid" };
+  },
+);
