@@ -124,6 +124,9 @@ class _AuthScreenState extends State<AuthScreen> {
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.none,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.username, AutofillHints.email],
                 decoration: const InputDecoration(
@@ -139,6 +142,9 @@ class _AuthScreenState extends State<AuthScreen> {
               TextFormField(
                 controller: _password,
                 obscureText: _obscure,
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.none,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
                 onFieldSubmitted: (_) => _busy ? null : _signIn(),
