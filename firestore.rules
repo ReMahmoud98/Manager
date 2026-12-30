@@ -187,9 +187,13 @@ service cloud.firestore {
         allow read: if manager(orgId)
           || (member(orgId) && (
             resource == null
-            || resource.data.uid == request.auth.uid
             || (
-              role(orgId) == 'employee'
+              'uid' in resource.data
+              && resource.data.uid == request.auth.uid
+            )
+            || (
+              !('uid' in resource.data)
+              && role(orgId) == 'employee'
               && resource.data.employeeId ==
                 get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.employeeId
               && linkedActiveEmployee(
@@ -251,7 +255,7 @@ service cloud.firestore {
             member(orgId)
             && role(orgId) == 'employee'
             && (
-              resource.data.uid == request.auth.uid
+              ('uid' in resource.data && resource.data.uid == request.auth.uid)
               || !('uid' in resource.data)
             )
             && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.employeeId == resource.data.employeeId
