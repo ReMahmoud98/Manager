@@ -125,11 +125,84 @@ service cloud.firestore {
       match /attendance/{recordId} {
         allow read: if manager(orgId)
           || (member(orgId) && resource.data.uid == request.auth.uid);
+        allow create: if manager(orgId)
+          && request.resource.data.keys().hasOnly([
+            'employeeId', 'employeeName', 'dateKey', 'checkInAt',
+            'checkOutAt', 'recordedBy', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.employeeId is string
+          && request.resource.data.employeeName is string
+          && request.resource.data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
+
+      match /leaves/{leaveId} {
+        allow read: if manager(orgId)
+          || (member(orgId) && resource.data.uid == request.auth.uid);
         allow create: if member(orgId)
           && (manager(orgId) || request.resource.data.uid == request.auth.uid);
         allow update: if manager(orgId)
           || (member(orgId)
             && resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['reason', 'updatedAt']));
+        allow delete: if manager(orgId);
+      }
+
+      match /payroll/{recordId} {
+        allow read: if manager(orgId)
+          || (member(orgId) && resource.data.uid == request.auth.uid);
+        // Payroll writes must be performed by trusted server code.
+        allow write: if false;
+      }
+
+      match /advances/{recordId} {
+        allow read: if manager(orgId)
+          || (member(orgId) && resource.data.uid == request.auth.uid);
+        allow create, update: if manager(orgId);
+        allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if manager(orgId);
+        allow create: if manager(orgId);
+        allow update, delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
+      }
+
+      match /projects/{projectId} {
+        allow read: if member(orgId);
+        allow create, update: if manager(orgId);
+        allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
+      }
+
+      match /auditLogs/{logId} {
+        allow read: if manager(orgId);
+        allow write: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if member(orgId)
+          && resource.data.uid == request.auth.uid;
+        allow write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+)
+          && request.resource.data.checkInAt is timestamp
+          && request.resource.data.checkOutAt == null
+          && request.resource.data.recordedBy == request.auth.uid;
+        allow update: if manager(orgId)
+            && resource.data.checkOutAt == null
+            && request.resource.data.checkOutAt is timestamp
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['checkOutAt', 'updatedAt'])
+          || (member(orgId)
+            && resource.data.uid == request.auth.uid
+            && resource.data.checkOutAt == null
+            && request.resource.data.checkOutAt is timestamp
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['checkOutAt', 'updatedAt']));
         allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
