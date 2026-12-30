@@ -5,6 +5,16 @@ class EmployeeInvitationRepository {
 
   final FirebaseFunctions _functions;
 
+  Future<void> revokeInvite({
+    required String orgId,
+    required String email,
+  }) async {
+    await _functions.httpsCallable('revokeEmployeeInvite').call({
+      'orgId': orgId,
+      'email': email.trim().toLowerCase(),
+    });
+  }
+
   Future<String> createInvite({
     required String orgId,
     required String email,
