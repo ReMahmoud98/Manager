@@ -33,6 +33,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       base.collection('projects').get(),
       base.collection('expenses').get(),
       base.collection('payroll').get(),
+      base.collection('auditLogs').orderBy('createdAt', descending: true).limit(20).get(),
     ]);
 
     final now = DateTime.now();
@@ -43,6 +44,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final projects = results[3].docs;
     final expenses = results[4].docs;
     final payroll = results[5].docs;
+    final auditRecords = results[6].docs;
 
     final activeEmployees =
         employees.where((doc) => doc.data()['active'] == true).length;
@@ -70,6 +72,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
         .where((record) => record.data()['status'] == 'paid')
         .length;
     final payrollPending = currentPayroll.length - payrollPaid;
+    final recentActivity = auditRecords.map((record) {
+      final data = record.data();
+      final action = data['action'] as String? ?? '';
+      final label = switch (action) {
+        'employee.invite.created' => 'إنشاء دعوة موظف',
+        'employee.invite.accepted' => 'قبول دعوة موظف',
+        'payroll.created' => 'إنشاء سجل راتب',
+        'payroll.marked_paid' => 'توثيق صرف راتب',
+        _ => 'نشاط إداري موثق',
+      };
+      final rawDate = data['createdAt'];
+      final detail = data['period'] is String
+          ? 'الفترة: ${data['period']}'
+          : 'تم تسجيل العملية في سجل المؤسسة';
+      return _AuditActivity(
+        label: label,
+        detail: detail,
+        date: rawDate is Timestamp ? rawDate.toDate() : null,
+      );
+    }).toList();
 
     double totalExpenses = 0;
     double monthlyExpenses = 0;
@@ -135,6 +157,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       payrollNet: payrollNetCents / 100,
       payrollPaid: payrollPaid,
       payrollPending: payrollPending,
+      recentActivity: recentActivity,
     );
   }
 
@@ -158,6 +181,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ['رواتب', 'سجلات مدفوعة', '', data.payrollPaid.toString(), '', ''],
       ['رواتب', 'إجمالي السجلات', '', data.payrollRecords.toString(), '', ''],
     ];
+    for (final activity in data.recentActivity) {
+      final date = activity.date;
+      final dateLabel = date == null
+          ? ''
+          : date.day.toString().padLeft(2, '0') + '/' +
+              date.month.toString().padLeft(2, '0') + '/' +
+              date.year.toString();
+      rows.add([
+        'نشاط موثق',
+        activity.label,
+        '',
+        '',
+        dateLabel,
+        activity.detail,
+      ]);
+    }
     for (final entry in data.monthlyExpenseTrend) {
       rows.add([
         'اتجاه شهري',
@@ -378,6 +417,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           pending: data.payrollPending,
                         ),
                         const SizedBox(height: 16),
+                        _RecentActivityPanel(activities: data.recentActivity),
+                        const SizedBox(height: 16),
                         _MonthlyExpenseTrend(entries: data.monthlyExpenseTrend),
                         const SizedBox(height: 18),
                         const Text(
@@ -429,6 +470,7 @@ class _ReportData {
     required this.payrollNet,
     required this.payrollPaid,
     required this.payrollPending,
+    required this.recentActivity,
   });
 
   final int employees;
@@ -447,6 +489,19 @@ class _ReportData {
   final double payrollNet;
   final int payrollPaid;
   final int payrollPending;
+  final List<_AuditActivity> recentActivity;
+}
+
+class _AuditActivity {
+  const _AuditActivity({
+    required this.label,
+    required this.detail,
+    required this.date,
+  });
+
+  final String label;
+  final String detail;
+  final DateTime? date;
 }
 
 class _ExpenseReportRow {
@@ -690,6 +745,105 @@ class _PayrollReportPanel extends StatelessWidget {
               height: 1.5,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentActivityPanel extends StatelessWidget {
+  const _RecentActivityPanel({required this.activities});
+
+  final List<_AuditActivity> activities;
+
+  String _dateLabel(DateTime? date, BuildContext context) {
+    if (date == null) return 'وقت العملية غير متاح';
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final year = date.year.toString();
+    final time = TimeOfDay.fromDateTime(date).format(context);
+    return '$day/$month/$year • $time';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppTheme.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'آخر العمليات الموثقة',
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'عمليات الدعوات والرواتب التي سجلها الخادم',
+            style: TextStyle(color: AppTheme.muted, fontSize: 10),
+          ),
+          const SizedBox(height: 12),
+          if (activities.isEmpty)
+            const Text(
+              'لا توجد عمليات موثقة حتى الآن.',
+              style: TextStyle(color: AppTheme.muted, fontSize: 11),
+            )
+          else
+            ...activities.map(
+              (activity) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      color: AppTheme.primary,
+                      size: 17,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            activity.label,
+                            style: const TextStyle(
+                              color: AppTheme.ink,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            activity.detail,
+                            style: const TextStyle(
+                              color: AppTheme.muted,
+                              fontSize: 10,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _dateLabel(activity.date, context),
+                            style: const TextStyle(
+                              color: AppTheme.muted,
+                              fontSize: 9,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
