@@ -648,6 +648,39 @@ export const markPayrollPaid = onCall(
   },
 );
 
+type SystemAuditInput = {
+  action: string;
+  actorUid?: string;
+  entityType: string;
+  entityId: string;
+  details?: Record<string, string | number | boolean | null>;
+};
+
+async function writeSystemAuditLog(
+  orgId: string,
+  eventKey: string,
+  entry: SystemAuditInput,
+): Promise<void> {
+  const auditId = createHash("sha256")
+    .update([orgId, eventKey].join(":"))
+    .digest("hex");
+  const auditRef = db
+    .collection("organizations")
+    .doc(orgId)
+    .collection("auditLogs")
+    .doc(auditId);
+
+  await db.runTransaction(async (transaction) => {
+    const existing = await transaction.get(auditRef);
+    if (existing.exists) return;
+
+    transaction.create(auditRef, {
+      ...entry,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+}
+
 type NotificationInput = {
   uid: string;
   type: string;
@@ -698,6 +731,16 @@ export const notifyManagersOfLeaveRequest = onDocumentCreated(
     const employeeName =
       typeof data.employeeName === "string" ? data.employeeName : "أحد الموظفين";
 
+    await writeSystemAuditLog(orgId, `leave-created:${leaveId}`, {
+      action: "leave.created",
+      actorUid: typeof data.uid === "string" ? data.uid : undefined,
+      entityType: "leave",
+      entityId: leaveId,
+      details: {
+        status: typeof data.status === "string" ? data.status : "pending",
+      },
+    });
+
     const members = await db
       .collection("organizations")
       .doc(orgId)
@@ -747,6 +790,13 @@ export const notifyEmployeeOfLeaveDecision = onDocumentUpdated(
     const orgId = event.params.orgId;
     const leaveId = event.params.leaveId;
     const approved = after.status === "approved";
+
+    await writeSystemAuditLog(orgId, `leave-decision:${leaveId}`, {
+      action: approved ? "leave.approved" : "leave.rejected",
+      actorUid: typeof after.reviewedBy === "string" ? after.reviewedBy : undefined,
+      entityType: "leave",
+      entityId: leaveId,
+    });
 
     await writeUserNotification(orgId, `leave-decision:${leaveId}`, {
       uid: after.uid,
@@ -818,6 +868,86 @@ export const notifyEmployeeWhenPayrollPaid = onDocumentUpdated(
         : `تم تحديث حالة راتبك عن فترة ${period} إلى مدفوع.`,
       entityType: "payroll",
       entityId: payrollId,
+    });
+  },
+);
+
+export const auditAttendanceCreated = onDocumentCreated(
+  {
+    document: "organizations/{orgId}/attendance/{recordId}",
+    region: REGION,
+    maxInstances: 20,
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const orgId = event.params.orgId;
+    const recordId = event.params.recordId;
+    await writeSystemAuditLog(orgId, `attendance-created:${recordId}`, {
+      action: "attendance.checked_in",
+      actorUid: typeof data.recordedBy === "string" ? data.recordedBy : undefined,
+      entityType: "attendance",
+      entityId: recordId,
+      details: {
+        dateKey: typeof data.dateKey === "string" ? data.dateKey : "",
+        employeeName:
+          typeof data.employeeName === "string" ? data.employeeName : "",
+      },
+    });
+  },
+);
+
+export const auditExpenseCreated = onDocumentCreated(
+  {
+    document: "organizations/{orgId}/expenses/{expenseId}",
+    region: REGION,
+    maxInstances: 20,
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const orgId = event.params.orgId;
+    const expenseId = event.params.expenseId;
+    await writeSystemAuditLog(orgId, `expense-created:${expenseId}`, {
+      action: "expense.created",
+      actorUid: typeof data.createdBy === "string" ? data.createdBy : undefined,
+      entityType: "expense",
+      entityId: expenseId,
+      details: {
+        category: typeof data.category === "string" ? data.category : "",
+        amount: typeof data.amount === "number" ? data.amount : 0,
+        currency: "ILS",
+      },
+    });
+  },
+);
+
+export const auditEmployeeDocumentUploaded = onDocumentCreated(
+  {
+    document:
+      "organizations/{orgId}/employees/{employeeId}/documents/{documentId}",
+    region: REGION,
+    maxInstances: 20,
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const orgId = event.params.orgId;
+    const documentId = event.params.documentId;
+    await writeSystemAuditLog(orgId, `employee-document:${documentId}`, {
+      action: "employee.document.uploaded",
+      actorUid: typeof data.uploadedBy === "string" ? data.uploadedBy : undefined,
+      entityType: "employee.document",
+      entityId: documentId,
+      details: {
+        fileName: typeof data.fileName === "string" ? data.fileName : "",
+        contentType:
+          typeof data.contentType === "string" ? data.contentType : "",
+        sizeBytes: typeof data.sizeBytes === "number" ? data.sizeBytes : 0,
+      },
     });
   },
 );
