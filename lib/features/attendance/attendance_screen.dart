@@ -134,9 +134,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             builder: (context, constraints) {
               final maxWidth =
                   constraints.maxWidth > 1120 ? 1120.0 : constraints.maxWidth;
+              final horizontalPadding =
+                  constraints.maxWidth < 500 ? 16.0 : 28.0;
+              final contentWidth = maxWidth - (horizontalPadding * 2);
               return SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
-                  horizontal: constraints.maxWidth < 500 ? 16 : 28,
+                  horizontal: horizontalPadding,
                   vertical: 24,
                 ),
                 child: Center(
@@ -187,7 +190,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               value: records.length.toString(),
                               icon: Icons.people_outline_rounded,
                               tint: AppTheme.softBlue,
-                              width: (maxWidth - 24) / 3,
+                              width: (contentWidth - 24) / 3,
                             ),
                             _AttendanceSummaryCard(
                               title: 'انصرفوا',
