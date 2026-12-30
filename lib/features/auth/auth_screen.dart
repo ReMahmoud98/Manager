@@ -158,10 +158,31 @@ class _AuthScreenState extends State<AuthScreen> {
                     ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.'
                     : null,
               ),
+              if (!FirebaseBootstrap.isConfigured) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.softAmber,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    FirebaseBootstrap.initializationError ??
+                        'يجب إكمال إعداد Firebase لهذه المنصة قبل تسجيل الدخول.',
+                    style: const TextStyle(
+                      color: Color(0xFF786B55),
+                      fontSize: 11,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
-                  onPressed: _busy ? null : _resetPassword,
+                  onPressed: _busy || !FirebaseBootstrap.isConfigured
+                      ? null
+                      : _resetPassword,
                   child: const Text('نسيت كلمة المرور؟'),
                 ),
               ),
@@ -183,7 +204,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 14),
               ],
               FilledButton(
-                onPressed: _busy ? null : _signIn,
+                onPressed: _busy || !FirebaseBootstrap.isConfigured ? null : _signIn,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: _busy
