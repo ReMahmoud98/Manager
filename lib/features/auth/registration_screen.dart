@@ -39,7 +39,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         email: _email.text,
         password: _password.text,
       );
-      await credential.user?.updateDisplayName(_name.text.trim());
+      try {
+        await credential.user?.updateDisplayName(_name.text.trim());
+      } on FirebaseAuthException {
+        // The organization setup screen also collects the manager's display name.
+      }
       if (mounted) Navigator.of(context).pop();
     } on FirebaseAuthException catch (e) {
       if (mounted) setState(() => _error = _messageFor(e.code));
