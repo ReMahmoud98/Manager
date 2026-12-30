@@ -392,7 +392,7 @@ export const revokeEmployeeInvite = onCall(
     if (!EMAIL_PATTERN.test(email)) {
       throw new HttpsError("invalid-argument", "صيغة البريد الإلكتروني غير صحيحة.");
     }
-    await requirePayrollManager(orgId, callerUid);
+    const callerRole = await requirePayrollManager(orgId, callerUid);
 
     const organizationRef = db.collection("organizations").doc(orgId);
     const invitationId = invitationDocumentId(email);
@@ -409,6 +409,15 @@ export const revokeEmployeeInvite = onCall(
         throw new HttpsError(
           "failed-precondition",
           "الدعوة لم تعد معلّقة ولا يمكن إلغاؤها.",
+        );
+      }
+      if (
+        callerRole === "manager" &&
+        invitation.get("createdBy") !== callerUid
+      ) {
+        throw new HttpsError(
+          "permission-denied",
+          "يمكن للمدير إلغاء الدعوات التي أنشأها فقط.",
         );
       }
 
@@ -455,7 +464,7 @@ function requireCents(value: unknown, field: string, allowZero = true): number {
 async function requirePayrollManager(
   orgId: string,
   uid: string,
-): Promise<void> {
+): Promise<string> {
   const member = await db
     .collection("organizations")
     .doc(orgId)
@@ -466,9 +475,11 @@ async function requirePayrollManager(
   if (!member.exists || member.get("status") !== "active") {
     throw new HttpsError("permission-denied", "لا توجد عضوية نشطة في المؤسسة.");
   }
-  if (!["owner", "admin", "manager"].includes(member.get("role"))) {
+  const role = member.get("role");
+  if (!["owner", "admin", "manager"].includes(role)) {
     throw new HttpsError("permission-denied", "لا تملك صلاحية إدارة الرواتب.");
   }
+  return String(role);
 }
 
 function payrollRecordId(employeeId: string, period: string): string {
