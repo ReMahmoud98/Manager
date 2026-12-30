@@ -452,9 +452,10 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    final compact = MediaQuery.sizeOf(context).width < 500;
     return Container(
       height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 24),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(bottom: BorderSide(color: AppTheme.line)),
@@ -468,6 +469,8 @@ class _TopBar extends StatelessWidget {
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppTheme.ink,
                     fontWeight: FontWeight.w800,
@@ -477,6 +480,8 @@ class _TopBar extends StatelessWidget {
                 SizedBox(height: 2),
                 Text(
                   'Manager  •  إدارة الفريق والعمليات اليومية',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppTheme.muted, fontSize: 11),
                 ),
               ],
