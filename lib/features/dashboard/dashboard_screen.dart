@@ -9,6 +9,7 @@ import '../attendance/employee_attendance_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../employees/employees_screen.dart';
 import '../leaves/leaves_screen.dart';
+import '../payroll/payroll_screen.dart';
 import '../projects/projects_screen.dart';
 import '../reports/reports_screen.dart';
 
@@ -63,6 +64,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             selectedIcon: Icons.receipt_long_rounded,
           ),
         const _Destination(
+          label: 'الرواتب',
+          icon: Icons.account_balance_wallet_outlined,
+          selectedIcon: Icons.account_balance_wallet_rounded,
+        ),
+        const _Destination(
           label: 'الإجازات',
           icon: Icons.event_note_outlined,
           selectedIcon: Icons.event_note_rounded,
@@ -94,8 +100,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         onOpenAttendance: () => _select(_canManage ? 2 : 1),
         onOpenProjects: () => _select(_canManage ? 3 : 2),
         onOpenExpenses: _canManage ? () => _select(4) : null,
-        onOpenLeaves: () => _select(_canManage ? 5 : 3),
-        onOpenReports: _canManage ? () => _select(6) : null,
+        onOpenPayroll: () => _select(_canManage ? 5 : 3),
+        onOpenLeaves: () => _select(_canManage ? 6 : 4),
+        onOpenReports: _canManage ? () => _select(7) : null,
       );
     }
     if (_canManage && _selectedIndex == 1) {
@@ -114,9 +121,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return ExpensesScreen(orgId: widget.orgId, role: widget.role);
     }
     if (_selectedIndex == (_canManage ? 5 : 3)) {
+      return PayrollScreen(orgId: widget.orgId, role: widget.role);
+    }
+    if (_selectedIndex == (_canManage ? 6 : 4)) {
       return LeavesScreen(orgId: widget.orgId, role: widget.role);
     }
-    if (_canManage && _selectedIndex == 6) {
+    if (_canManage && _selectedIndex == 7) {
       return ReportsScreen(orgId: widget.orgId);
     }
     return _OverviewPage(orgId: widget.orgId, role: widget.role);
@@ -502,6 +512,7 @@ class _OverviewPage extends StatelessWidget {
     this.onOpenProjects,
     this.onOpenExpenses,
     this.onOpenLeaves,
+    this.onOpenPayroll,
     this.onOpenReports,
   });
 
@@ -512,6 +523,7 @@ class _OverviewPage extends StatelessWidget {
   final VoidCallback? onOpenProjects;
   final VoidCallback? onOpenExpenses;
   final VoidCallback? onOpenLeaves;
+  final VoidCallback? onOpenPayroll;
   final VoidCallback? onOpenReports;
 
   bool get _canManage =>
@@ -618,12 +630,9 @@ class _OverviewPage extends StatelessWidget {
                       ),
                       SizedBox(
                         width: cardWidth,
-                        child: const _StaticMetric(
-                          title: 'الرواتب',
-                          description: 'سيظهر الملخص عند تفعيل الوحدة',
-                          value: '₪ —',
-                          icon: Icons.account_balance_wallet_outlined,
-                          tint: AppTheme.softRose,
+                        child: _LivePayrollMetric(
+                          orgId: orgId,
+                          role: role,
                         ),
                       ),
                       if (_canManage)
@@ -681,6 +690,16 @@ class _OverviewPage extends StatelessWidget {
                               title: 'المصروفات',
                               subtitle: 'تسجيل المصروفات ومراجعة إجماليها',
                               onTap: onOpenExpenses,
+                            ),
+                          ),
+                        if (onOpenPayroll != null)
+                          SizedBox(
+                            width: width >= 720 ? (width - 14) / 2 : width,
+                            child: _QuickActionCard(
+                              icon: Icons.account_balance_wallet_outlined,
+                              title: 'الرواتب',
+                              subtitle: 'مراجعة السجلات وتأكيد حالة الصرف',
+                              onTap: onOpenPayroll,
                             ),
                           ),
                         if (onOpenReports != null)
