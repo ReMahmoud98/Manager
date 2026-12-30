@@ -27,5 +27,8 @@ class AuthRepository {
     );
   }
 
+  Future<void> sendPasswordReset({required String email}) =>
+      _auth.sendPasswordResetEmail(email: email.trim());
+
   Future<void> signOut() => _auth.signOut();
 }
