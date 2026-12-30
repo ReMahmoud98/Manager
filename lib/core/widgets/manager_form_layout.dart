@@ -26,10 +26,11 @@ class ManagerFormLayout extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < 480;
+            final short = constraints.maxHeight < 720;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(
                 horizontal: compact ? 18 : 28,
-                vertical: 28,
+                vertical: short ? 16 : 28,
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -38,7 +39,9 @@ class ManagerFormLayout extends StatelessWidget {
                     width: double.infinity,
                     child: Card(
                       child: Padding(
-                        padding: EdgeInsets.all(compact ? 22 : 32),
+                        padding: EdgeInsets.all(
+                          compact ? (short ? 18 : 22) : (short ? 24 : 32),
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
