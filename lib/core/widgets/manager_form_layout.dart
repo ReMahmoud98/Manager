@@ -61,7 +61,7 @@ class ManagerFormLayout extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            SizedBox(height: short ? 14 : 20),
                             Text(
                               title,
                               textAlign: TextAlign.center,
@@ -71,7 +71,7 @@ class ManagerFormLayout extends StatelessWidget {
                                 fontSize: 22,
                               ),
                             ),
-                            const SizedBox(height: 7),
+                            SizedBox(height: short ? 5 : 7),
                             Text(
                               subtitle,
                               textAlign: TextAlign.center,
@@ -81,10 +81,10 @@ class ManagerFormLayout extends StatelessWidget {
                                 height: 1.5,
                               ),
                             ),
-                            const SizedBox(height: 26),
+                            SizedBox(height: short ? 18 : 26),
                             child,
                             if (footer != null) ...[
-                              const SizedBox(height: 22),
+                              SizedBox(height: short ? 16 : 22),
                               Text(
                                 footer!,
                                 textAlign: TextAlign.center,
