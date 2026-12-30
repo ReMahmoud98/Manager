@@ -202,7 +202,24 @@ service cloud.firestore {
 
       match /projects/{projectId} {
         allow read: if member(orgId);
-        allow create, update: if manager(orgId);
+        allow create: if manager(orgId)
+          && request.resource.data.keys().hasOnly([
+            'name', 'location', 'description', 'status',
+            'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2
+          && request.resource.data.location is string
+          && request.resource.data.description is string
+          && request.resource.data.status == 'active';
+        allow update: if manager(orgId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'location', 'description', 'status', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2
+          && request.resource.data.location is string
+          && request.resource.data.description is string
+          && request.resource.data.status in ['active', 'paused', 'completed'];
         allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
       }
 
