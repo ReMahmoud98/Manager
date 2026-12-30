@@ -196,8 +196,36 @@ service cloud.firestore {
       }
 
       match /expenses/{expenseId} {
-        allow read, create: if manager(orgId);
-        allow update, delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
+        allow read: if manager(orgId);
+        allow create: if manager(orgId)
+          && request.resource.data.keys().hasOnly([
+            'title', 'category', 'amount', 'expenseDate', 'note',
+            'createdBy', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() >= 2
+          && request.resource.data.category in [
+            'مواد', 'نقل ومواصلات', 'تشغيل', 'خدمات', 'صيانة', 'أخرى'
+          ]
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.expenseDate is timestamp
+          && request.resource.data.note is string
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if member(orgId)
+          && role(orgId) in ['owner', 'admin']
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['title', 'category', 'amount', 'expenseDate', 'note', 'updatedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() >= 2
+          && request.resource.data.category in [
+            'مواد', 'نقل ومواصلات', 'تشغيل', 'خدمات', 'صيانة', 'أخرى'
+          ]
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.expenseDate is timestamp
+          && request.resource.data.note is string;
+        allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
       }
 
       match /projects/{projectId} {
