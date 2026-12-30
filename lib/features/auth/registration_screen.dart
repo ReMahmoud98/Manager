@@ -112,6 +112,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.none,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(
@@ -127,6 +130,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               TextFormField(
                 controller: _password,
                 obscureText: _obscure,
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.none,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.newPassword],
                 onFieldSubmitted: (_) => _busy ? null : _register(),
