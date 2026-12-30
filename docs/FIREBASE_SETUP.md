@@ -5,7 +5,7 @@
 - Android package name: `com.manager.workforce`
 - Android Firebase App ID: `1:716659310625:android:3d32b88b515a2da25ea360`
 - iOS bundle identifier المقترح: `com.manager.workforce`
-- قاعدة التصميم: واجهة عربية RTL متجاوبة، مع تنقّل جانبي على النوافذ الواسعة وتنقّل سفلي على الهاتف.
+- قاعدة التصميم: واجهة عربية RTL متجاوبة، مع قائمة جانبية على النوافذ الواسعة وشريط تنقّل أفقي قابل للتمرير على الهاتف.
 
 ## Android
 - إعدادات Firebase لتطبيق Android المسجل مضافة في `FirebaseBootstrap`.
