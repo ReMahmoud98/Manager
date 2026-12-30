@@ -78,7 +78,10 @@ class AuthGate extends StatelessWidget {
                     onSignOut: () => FirebaseAuth.instance.signOut(),
                   );
                 }
-                return DashboardScreen(orgId: orgId);
+                return DashboardScreen(
+                  orgId: orgId,
+                  role: membership['role'] as String? ?? 'employee',
+                );
               },
             );
           },
