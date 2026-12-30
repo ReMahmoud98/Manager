@@ -191,6 +191,7 @@ service cloud.firestore {
               && request.resource.data.index is int
               && request.resource.data.index >= 0
               && request.resource.data.index <= 15
+              && int(chunkId) == request.resource.data.index
               && request.resource.data.payload is string
               && request.resource.data.payload.size() > 0
               && request.resource.data.payload.size() <= 900000
