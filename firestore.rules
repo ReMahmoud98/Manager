@@ -44,6 +44,7 @@ service cloud.firestore {
       allow update: if member(orgId)
         && role(orgId) == 'owner'
         && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.name is string
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt']);
       allow delete: if false;
 
@@ -85,11 +86,19 @@ service cloud.firestore {
           && uid != get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['displayName', 'status'])
-          && request.resource.data.role == resource.data.role;
+          && request.resource.data.role == resource.data.role
+          && (
+            role(orgId) == 'owner'
+            || (role(orgId) == 'admin' && resource.data.role in ['manager', 'employee'])
+            || (role(orgId) == 'manager' && resource.data.role == 'employee')
+          );
         allow delete: if member(orgId)
-          && role(orgId) in ['owner', 'admin']
           && uid != request.auth.uid
-          && uid != get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid;
+          && uid != get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid
+          && (
+            role(orgId) == 'owner'
+            || (role(orgId) == 'admin' && resource.data.role in ['manager', 'employee'])
+          );
       }
 
       match /employees/{employeeId} {
