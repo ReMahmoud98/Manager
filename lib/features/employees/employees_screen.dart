@@ -803,7 +803,63 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
                   ),
                   validator: (value) {
                     final email = value?.trim() ?? '';
-                    return RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+                    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+
+                            .hasMatch(email)
+                        ? null
+                        : 'أدخل بريدًا إلكترونيًا صحيحًا.';
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الهاتف (اختياري)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _jobTitle,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'المسمى الوظيفي',
+                  ),
+                  validator: (value) =>
+                      value == null || value.trim().length < 2
+                          ? 'أدخل المسمى الوظيفي.'
+                          : null,
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'سيُنشأ حساب الموظف عند قبول الرمز من حساب موثّق بالبريد نفسه.',
+                  style: TextStyle(
+                    color: AppTheme.muted,
+                    fontSize: 11,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('إنشاء الدعوة'),
+        ),
+      ],
+    );
+  }
+}
+
+)
                             .hasMatch(email)
                         ? null
                         : 'أدخل بريدًا إلكترونيًا صحيحًا.';
