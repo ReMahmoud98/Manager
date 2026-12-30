@@ -1,7 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_theme.dart';
+import 'employee_invitation_repository.dart';
 import 'employee_repository.dart';
 
 class EmployeesScreen extends StatefulWidget {
@@ -59,6 +62,104 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           : 'تعذر حفظ الموظف. تحقق من الاتصال وحاول مجدداً.');
     } catch (_) {
       _showMessage('حدث خطأ غير متوقع أثناء إضافة الموظف.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _inviteEmployee() async {
+    final draft = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (_) => const _EmployeeInviteDialog(),
+    );
+    if (draft == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final inviteCode = await EmployeeInvitationRepository(
+        FirebaseFunctions.instanceFor(region: 'us-central1'),
+      ).createInvite(
+        orgId: widget.orgId,
+        email: draft['email']!,
+        fullName: draft['fullName']!,
+        phone: draft['phone']!,
+        jobTitle: draft['jobTitle']!,
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('تم إنشاء رمز الدعوة'),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'أرسل هذا الرمز للموظف عبر قناة خاصة. يجب أن ينشئ حسابًا '
+                  'بالبريد نفسه ويتحقق من بريده قبل قبول الدعوة.',
+                  style: TextStyle(fontSize: 12, height: 1.6),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.canvas,
+                    border: Border.all(color: AppTheme.line),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: SelectableText(
+                      inviteCode,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppTheme.ink,
+                        fontSize: 11,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'صلاحية الرمز 7 أيام، ويُستخدم مرة واحدة فقط.',
+                  style: TextStyle(color: AppTheme.muted, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('إغلاق'),
+            ),
+            FilledButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: inviteCode));
+                if (!dialogContext.mounted) return;
+                Navigator.of(dialogContext).pop();
+                _showMessage('تم نسخ رمز الدعوة.');
+              },
+              icon: const Icon(Icons.copy_rounded, size: 17),
+              label: const Text('نسخ الرمز'),
+            ),
+          ],
+        ),
+      );
+    } on FirebaseFunctionsException catch (error) {
+      final message = switch (error.code) {
+        'permission-denied' => 'ليس لديك صلاحية إرسال الدعوات.',
+        'already-exists' => 'توجد عضوية أو دعوة سارية لهذا البريد.',
+        'invalid-argument' => 'تحقق من الاسم والبريد والمسمى الوظيفي.',
+        'unauthenticated' => 'انتهت جلسة الدخول. سجّل الدخول مجددًا.',
+        'failed-precondition' => error.message ?? 'تعذر إنشاء الدعوة بهذه البيانات.',
+        _ => 'تعذر إنشاء الدعوة. تحقق من الاتصال وإعدادات خادم Firebase.',
+      };
+      _showMessage(message);
+    } catch (_) {
+      _showMessage('تعذر إنشاء الدعوة. تأكد من نشر خدمات Firebase Functions.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -239,10 +340,24 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                               ),
                             ),
                             if (_canManage)
-                              FilledButton.icon(
-                                onPressed: _busy ? null : _addEmployee,
-                                icon: const Icon(Icons.add_rounded, size: 19),
-                                label: const Text('إضافة موظف'),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FilledButton.icon(
+                                    onPressed: _busy ? null : _addEmployee,
+                                    icon: const Icon(Icons.add_rounded, size: 18),
+                                    label: const Text('إضافة موظف'),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  OutlinedButton.icon(
+                                    onPressed: _busy ? null : _inviteEmployee,
+                                    icon: const Icon(
+                                      Icons.mail_outline_rounded,
+                                      size: 17,
+                                    ),
+                                    label: const Text('دعوة موظف'),
+                                  ),
+                                ],
                               ),
                           ],
                         ),
@@ -622,3 +737,125 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
     );
   }
 }
+
+class _EmployeeInviteDialog extends StatefulWidget {
+  const _EmployeeInviteDialog();
+
+  @override
+  State<_EmployeeInviteDialog> createState() => _EmployeeInviteDialogState();
+}
+
+class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _jobTitle = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _jobTitle.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop({
+      'fullName': _name.text.trim(),
+      'email': _email.text.trim(),
+      'phone': _phone.text.trim(),
+      'jobTitle': _jobTitle.text.trim(),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('دعوة موظف للانضمام'),
+      content: SizedBox(
+        width: 440,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _name,
+                  autofocus: true,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'اسم الموظف'),
+                  validator: (value) =>
+                      value == null || value.trim().length < 2
+                          ? 'أدخل اسمًا صحيحًا.'
+                          : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'البريد الإلكتروني',
+                  ),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    return RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+                            .hasMatch(email)
+                        ? null
+                        : 'أدخل بريدًا إلكترونيًا صحيحًا.';
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الهاتف (اختياري)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _jobTitle,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'المسمى الوظيفي',
+                  ),
+                  validator: (value) =>
+                      value == null || value.trim().length < 2
+                          ? 'أدخل المسمى الوظيفي.'
+                          : null,
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'سيُنشأ حساب الموظف عند قبول الرمز من حساب موثّق بالبريد نفسه.',
+                  style: TextStyle(
+                    color: AppTheme.muted,
+                    fontSize: 11,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('إنشاء الدعوة'),
+        ),
+      ],
+    );
+  }
+}
+
