@@ -147,12 +147,38 @@ service cloud.firestore {
         allow read: if manager(orgId)
           || (member(orgId) && resource.data.uid == request.auth.uid);
         allow create: if member(orgId)
-          && (manager(orgId) || request.resource.data.uid == request.auth.uid);
-        allow update: if manager(orgId)
-          || (member(orgId)
+          && request.resource.data.keys().hasOnly([
+            'uid', 'employeeName', 'startDate', 'endDate', 'reason',
+            'status', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.employeeName is string
+          && request.resource.data.startDate is timestamp
+          && request.resource.data.endDate is timestamp
+          && request.resource.data.endDate >= request.resource.data.startDate
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() >= 3
+          && request.resource.data.status == 'pending';
+        allow update: if (
+            manager(orgId)
+            && resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'reviewedAt', 'reviewedBy', 'updatedAt'])
+            && request.resource.data.status in ['approved', 'rejected']
+            && request.resource.data.reviewedBy == request.auth.uid
+            && request.resource.data.reviewedAt is timestamp
+          ) || (
+            member(orgId)
             && resource.data.uid == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reason', 'updatedAt']));
-        allow delete: if manager(orgId);
+            && resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['reason', 'updatedAt'])
+            && request.resource.data.reason is string
+            && request.resource.data.reason.size() >= 3
+          );
+        allow delete: if member(orgId)
+          && role(orgId) in ['owner', 'admin']
+          && resource.data.status == 'pending';
       }
 
       match /payroll/{recordId} {
