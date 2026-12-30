@@ -898,6 +898,34 @@ export const auditAttendanceCreated = onDocumentCreated(
   },
 );
 
+export const auditAttendanceCheckedOut = onDocumentUpdated(
+  {
+    document: "organizations/{orgId}/attendance/{recordId}",
+    region: REGION,
+    maxInstances: 20,
+  },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+    if (before.checkOutAt != null || after.checkOutAt == null) return;
+
+    const orgId = event.params.orgId;
+    const recordId = event.params.recordId;
+    await writeSystemAuditLog(orgId, `attendance-checked-out:${recordId}`, {
+      action: "attendance.checked_out",
+      actorUid: typeof after.uid === "string" ? after.uid : undefined,
+      entityType: "attendance",
+      entityId: recordId,
+      details: {
+        dateKey: typeof after.dateKey === "string" ? after.dateKey : "",
+        employeeName:
+          typeof after.employeeName === "string" ? after.employeeName : "",
+      },
+    });
+  },
+);
+
 export const auditExpenseCreated = onDocumentCreated(
   {
     document: "organizations/{orgId}/expenses/{expenseId}",
