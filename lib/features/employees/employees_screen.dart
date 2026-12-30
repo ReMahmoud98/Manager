@@ -92,7 +92,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         builder: (dialogContext) => AlertDialog(
           title: const Text('تم إنشاء رمز الدعوة'),
           content: SizedBox(
-            width: 440,
+            width: MediaQuery.sizeOf(dialogContext).width * 0.85,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
