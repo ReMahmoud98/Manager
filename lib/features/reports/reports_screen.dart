@@ -276,8 +276,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             else
                               OutlinedButton.icon(
                                 onPressed: () => _copyReport(data),
-                                icon: const Icon(Icons.file_download_outlined, size: 17),
-                                label: const Text('تصدير CSV'),
+                                icon: const Icon(Icons.content_copy_rounded, size: 17),
+                                label: const Text('نسخ CSV'),
                               ),
                             IconButton(
                               tooltip: 'تحديث التقرير',
