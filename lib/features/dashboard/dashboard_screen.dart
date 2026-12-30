@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../attendance/attendance_repository.dart';
 import '../attendance/attendance_screen.dart';
+import '../attendance/employee_attendance_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../employees/employees_screen.dart';
 import '../leaves/leaves_screen.dart';
@@ -44,7 +45,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             icon: Icons.schedule_outlined,
             selectedIcon: Icons.schedule_rounded,
           ),
-        ],
+        ] else
+          const _Destination(
+            label: 'الحضور والانصراف',
+            icon: Icons.schedule_outlined,
+            selectedIcon: Icons.schedule_rounded,
+          ),
         const _Destination(
           label: 'المشاريع',
           icon: Icons.apartment_outlined,
@@ -74,7 +80,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void didUpdateWidget(covariant DashboardScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_canManage && _selectedIndex != 0) {
+    if (oldWidget.role != widget.role) {
       _selectedIndex = 0;
     }
   }
@@ -85,10 +91,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         orgId: widget.orgId,
         role: widget.role,
         onOpenEmployees: _canManage ? () => _select(1) : null,
-        onOpenAttendance: _canManage ? () => _select(2) : null,
-        onOpenProjects: () => _select(_canManage ? 3 : 1),
+        onOpenAttendance: () => _select(_canManage ? 2 : 1),
+        onOpenProjects: () => _select(_canManage ? 3 : 2),
         onOpenExpenses: _canManage ? () => _select(4) : null,
-        onOpenLeaves: () => _select(_canManage ? 5 : 2),
+        onOpenLeaves: () => _select(_canManage ? 5 : 3),
         onOpenReports: _canManage ? () => _select(6) : null,
       );
     }
@@ -98,13 +104,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_canManage && _selectedIndex == 2) {
       return AttendanceScreen(orgId: widget.orgId);
     }
-    if (_selectedIndex == (_canManage ? 3 : 1)) {
+    if (!_canManage && _selectedIndex == 1) {
+      return EmployeeAttendanceScreen(orgId: widget.orgId);
+    }
+    if (_selectedIndex == (_canManage ? 3 : 2)) {
       return ProjectsScreen(orgId: widget.orgId, role: widget.role);
     }
     if (_canManage && _selectedIndex == 4) {
       return ExpensesScreen(orgId: widget.orgId, role: widget.role);
     }
-    if (_selectedIndex == (_canManage ? 5 : 2)) {
+    if (_selectedIndex == (_canManage ? 5 : 3)) {
       return LeavesScreen(orgId: widget.orgId, role: widget.role);
     }
     if (_canManage && _selectedIndex == 6) {
