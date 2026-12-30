@@ -345,10 +345,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
           return LayoutBuilder(
             builder: (context, constraints) {
               final narrow = constraints.maxWidth < 520;
-              final maxWidth =
-                  constraints.maxWidth > 1120 ? 1120.0 : constraints.maxWidth;
               final horizontal = narrow ? 16.0 : 28.0;
-              final contentWidth = maxWidth - horizontal * 2;
+              final availableWidth = constraints.maxWidth - horizontal * 2;
+              final maxWidth =
+                  availableWidth > 1120 ? 1120.0 : availableWidth;
+              final contentWidth = maxWidth;
               final columns =
                   contentWidth >= 1000 ? 4 : contentWidth >= 560 ? 2 : 1;
               final gap = 12.0;
