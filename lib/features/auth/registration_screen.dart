@@ -127,6 +127,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 controller: _password,
                 obscureText: _obscure,
                 textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.newPassword],
+                onFieldSubmitted: (_) => _busy ? null : _register(),
                 decoration: InputDecoration(
                   labelText: 'كلمة المرور',
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
