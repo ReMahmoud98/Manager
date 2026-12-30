@@ -209,10 +209,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           return LayoutBuilder(
             builder: (context, constraints) {
               final narrow = constraints.maxWidth < 520;
-              final maxWidth =
-                  constraints.maxWidth > 1120 ? 1120.0 : constraints.maxWidth;
               final horizontal = narrow ? 16.0 : 28.0;
-              final contentWidth = maxWidth - horizontal * 2;
+              final availableWidth =
+                  (constraints.maxWidth - horizontal * 2).clamp(0.0, double.infinity);
+              final maxWidth =
+                  availableWidth > 1120 ? 1120.0 : availableWidth;
+              final contentWidth = maxWidth;
 
               return SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
