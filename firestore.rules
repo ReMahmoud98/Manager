@@ -135,7 +135,8 @@ service cloud.firestore {
 
       match /attendance/{recordId} {
         allow read: if manager(orgId)
-          || (member(orgId) && resource.data.uid == request.auth.uid);
+          || (member(orgId)
+            && (resource == null || resource.data.uid == request.auth.uid));
         allow create: if (
             manager(orgId)
             && request.resource.data.keys().hasOnly([
