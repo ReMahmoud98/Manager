@@ -26,4 +26,37 @@ class EmployeeRepository {
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
+
+  Future<void> updateEmployee({
+    required String orgId,
+    required String employeeId,
+    required String fullName,
+    required String phone,
+    required String jobTitle,
+  }) {
+    return _employees(orgId).doc(employeeId).update({
+      'fullName': fullName.trim(),
+      'phone': phone.trim(),
+      'jobTitle': jobTitle.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> setEmployeeActive({
+    required String orgId,
+    required String employeeId,
+    required bool active,
+  }) {
+    return _employees(orgId).doc(employeeId).update({
+      'active': active,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> deleteEmployee({
+    required String orgId,
+    required String employeeId,
+  }) {
+    return _employees(orgId).doc(employeeId).delete();
+  }
 }
