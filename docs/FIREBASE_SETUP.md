@@ -59,7 +59,7 @@
 1. افتح Firebase Console ثم Firestore Database ثم Rules.
 2. راجع محتوى `firestore.rules` في فرع `main`.
 3. الصق القواعد وانشرها في مشروع `manager-acfaf`.
-4. فهارس `firestore.indexes.json` تتضمن استعلامات الإشعارات: uid مع createdAt تنازليًا لآخر 50 إشعارًا، وuid مع read لعدّ غير المقروء. انشرها من بيئة موثوقة بالأمر `firebase deploy --only firestore:indexes`.
+4. فهارس `firestore.indexes.json` تتضمن استعلامات الإشعارات: uid مع createdAt تنازليًا لآخر 50 إشعارًا، وuid مع read لعدّ غير المقروء، وتعطيل الفهرسة التلقائية لحقل payload الكبير في أجزاء المرفقات. انشرها من بيئة موثوقة بالأمر `firebase deploy --only firestore:indexes`.
 5. المرفقات الجديدة تستخدم Cloud Firestore ولا تتطلب تفعيل Storage bucket أو نشر `storage.rules`. أبقِ قواعد Storage فقط عند الحاجة إلى ملفات قديمة مخزنة هناك.
 6. استخدم حسابات وبيانات تجريبية فقط أثناء التحقق الأولي.
 7. لا تضع مفاتيح Service Account أو كلمات المرور أو ملفات التوقيع داخل المستودع.
