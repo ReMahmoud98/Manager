@@ -725,6 +725,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                 TextFormField(
                   controller: _title,
                   autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'اسم المصروف',
