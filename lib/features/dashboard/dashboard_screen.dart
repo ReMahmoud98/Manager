@@ -603,11 +603,11 @@ class _OverviewPage extends StatelessWidget {
     final today = AttendanceRepository.dateKeyFor(DateTime.now());
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth > 1280
-            ? 1280.0
-            : constraints.maxWidth;
         final horizontalPadding = constraints.maxWidth < 500 ? 18.0 : 28.0;
-        final contentWidth = width - (horizontalPadding * 2);
+        final availableWidth =
+            constraints.maxWidth - (horizontalPadding * 2);
+        final width = availableWidth > 1280 ? 1280.0 : availableWidth;
+        final contentWidth = width;
         final columns =
             contentWidth >= 1024 ? 4 : contentWidth >= 650 ? 2 : 1;
         final spacing = 14.0;
