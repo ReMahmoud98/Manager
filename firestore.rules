@@ -92,6 +92,11 @@ service cloud.firestore {
           && (!('status' in request.resource.data)
             || request.resource.data.status in ['active', 'inactive'])
           && (
+            request.resource.data.status != 'active'
+            || !('employeeId' in resource.data)
+            || getAfter(/databases/$(database)/documents/organizations/$(orgId)/employees/$(resource.data.employeeId)).data.active == true
+          )
+          && (
             role(orgId) == 'owner'
             || (role(orgId) == 'admin' && resource.data.role in ['manager', 'employee'])
             || (role(orgId) == 'manager' && resource.data.role == 'employee')
@@ -130,8 +135,25 @@ service cloud.firestore {
           && request.resource.data.fullName is string
           && request.resource.data.phone is string
           && request.resource.data.jobTitle is string
-          && request.resource.data.active is bool;
-        allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
+          && request.resource.data.active is bool
+          && (
+            !('uid' in resource.data)
+            || (
+              getAfter(/databases/$(database)/documents/organizations/$(orgId)/members/$(resource.data.uid)).data.displayName == request.resource.data.fullName
+              && (
+                (request.resource.data.active == true
+                  && getAfter(/databases/$(database)/documents/organizations/$(orgId)/members/$(resource.data.uid)).data.status == 'active')
+                || (request.resource.data.active == false
+                  && getAfter(/databases/$(database)/documents/organizations/$(orgId)/members/$(resource.data.uid)).data.status == 'inactive')
+              )
+            )
+          );
+        allow delete: if member(orgId)
+          && role(orgId) in ['owner', 'admin']
+          && (
+            !('uid' in resource.data)
+            || getAfter(/databases/$(database)/documents/organizations/$(orgId)/members/$(resource.data.uid)).data.status == 'inactive'
+          );
 
         match /documents/{documentId} {
           allow read: if manager(orgId);
