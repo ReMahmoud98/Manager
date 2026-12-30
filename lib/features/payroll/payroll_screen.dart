@@ -686,12 +686,18 @@ class _PayrollDialogState extends State<_PayrollDialog> {
   }
 
   int? _parseCents(String value) {
-    final normalized = value.trim().replaceAll(',', '.');
+    final normalized = value.trim();
     final amount = double.tryParse(normalized);
-    if (amount == null || !amount.isFinite || amount < 0 || amount > 1000000000) {
+    if (amount == null ||
+        !amount.isFinite ||
+        amount < 0 ||
+        amount > 1000000000) {
       return null;
     }
-    return (amount * 100).round();
+    final scaled = amount * 100;
+    final rounded = scaled.round();
+    if ((scaled - rounded).abs() > 0.000001) return null;
+    return rounded;
   }
 
   String? _validateAmount(String? value, {bool isRequired = false}) {
@@ -768,6 +774,7 @@ class _PayrollDialogState extends State<_PayrollDialog> {
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(
                     labelText: 'الراتب الأساسي (₪)',
+                    hintText: 'مثال: 1250.50',
                   ),
                   validator: (value) =>
                       _validateAmount(value, isRequired: true),
