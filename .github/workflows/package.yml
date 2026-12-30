@@ -15,6 +15,16 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=windows,android,ios,web .
+      - name: Apply Firebase Android application ID
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path android -Recurse -File |
+            Where-Object { $_.Extension -in '.gradle', '.kts', '.xml', '.kt', '.java' } |
+            ForEach-Object {
+              $content = Get-Content $_.FullName -Raw
+              $content = $content.Replace('com.example.manager', 'com.manager.workforce')
+              Set-Content -Path $_.FullName -Value $content -NoNewline
+            }
       - run: flutter pub get
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
@@ -29,6 +39,20 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Generate Android platform
+        run: flutter create --platforms=android .
+      - name: Apply Firebase Android application ID
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for path in Path("android").rglob("*"):
+              if path.is_file() and path.suffix in {".gradle", ".kts", ".xml", ".kt", ".java"}:
+                  try:
+                      text = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  path.write_text(text.replace("com.example.manager", "com.manager.workforce"), encoding="utf-8")
+          PY
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
@@ -43,6 +67,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: flutter create --platforms=web .
       - run: flutter pub get
       - run: flutter build web --release
       - uses: actions/upload-artifact@v4
@@ -57,6 +82,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: flutter create --platforms=ios .
       - run: flutter pub get
       - name: Build unsigned iOS app
         run: flutter build ios --release --no-codesign
