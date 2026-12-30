@@ -128,7 +128,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             );
           }
 
-          final records = snapshot.data?.docs ?? [];
+          final records = [...(snapshot.data?.docs ?? [])];
           records.sort((a, b) {
             final aName = a.data()['employeeName'] as String? ?? '';
             final bName = b.data()['employeeName'] as String? ?? '';
