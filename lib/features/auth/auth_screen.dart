@@ -29,8 +29,9 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _signIn() async {
     if (!_formKey.currentState!.validate()) return;
     if (!FirebaseBootstrap.isConfigured) {
-      setState(() => _error =
-          'لم يتم ربط Firebase بعد. يلزم إعداد مشروع Firebase وملفات المنصات أولاً.');
+      setState(() => _error = FirebaseBootstrap.initializationError != null
+          ? 'تعذر تهيئة Firebase: ${FirebaseBootstrap.initializationError}'
+          : 'إعداد Firebase غير متاح لهذه المنصة بعد. إعداد Android هو المتوفر حاليًا.');
       return;
     }
     setState(() {
