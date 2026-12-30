@@ -175,6 +175,7 @@ service cloud.firestore {
             && request.resource.data.uid == request.auth.uid
             && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.employeeId == request.resource.data.employeeId
             && linkedActiveEmployee(orgId, request.resource.data.employeeId, request.auth.uid)
+            && get(/databases/$(database)/documents/organizations/$(orgId)/employees/$(request.resource.data.employeeId)).data.fullName == request.resource.data.employeeName
             && request.resource.data.checkInAt is timestamp
             && request.resource.data.checkOutAt == null
             && request.resource.data.recordedBy == request.auth.uid
