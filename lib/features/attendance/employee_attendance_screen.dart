@@ -173,7 +173,9 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen> {
                   final horizontal =
                       constraints.maxWidth < 500 ? 16.0 : 28.0;
                   final availableWidth =
-                      constraints.maxWidth - (horizontal * 2);
+                      (constraints.maxWidth - (horizontal * 2))
+                          .clamp(0.0, double.infinity)
+                          .toDouble();
                   final width =
                       availableWidth > 820 ? 820.0 : availableWidth;
 
