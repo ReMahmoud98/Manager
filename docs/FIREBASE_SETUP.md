@@ -29,7 +29,7 @@
 ## الخدمات
 - Authentication: مزود البريد الإلكتروني وكلمة المرور مفعّل.
 - Cloud Firestore: قاعدة البيانات الافتراضية تم إنشاؤها.
-- Storage: أضيفت شاشة مرفقات الموظفين مع منتقي ملفات PDF/JPEG/PNG/WebP حتى 10 MB، وبيانات metadata في `employees/{employeeId}/documents`، وملفات في `organizations/{orgId}/employees/{employeeId}/{objectName}`. قراءة الملفات للإدارة وصاحب سجل الموظف، والرفع للإدارة، والحذف للمالك/المسؤول. لم يُفعّل bucket ولم تُنشر القواعد بعد؛ يلزم إنشاء/تفعيل Storage bucket ثم نشر `storage.rules` و`firestore.rules`. رفع Windows المباشر معطّل حتى إضافة جسر الخادم.
+- مرفقات الموظفين: تحفظ ملفات PDF/JPEG/PNG/WebP حتى 10 MB داخل Cloud Firestore على هيئة أجزاء Base64 في `employees/{employeeId}/documents/{documentId}/chunks`، مع بيانات الملف في وثيقة مستقلة. المشاركة والحفظ يستخدمان واجهة النظام. لا يحتاج هذا المسار إلى Storage bucket؛ وتُطبّق عليه قواعد Firestore الخاصة بالمديرين والمالك/المسؤول. تبقى تبعية Firebase Storage لدعم الروابط والملفات القديمة فقط.
 - Cloud Messaging: حزمة الإشعارات موجودة، لكن إعدادها لم يكتمل.
 - Cloud Functions: أضيفت حزمة Flutter وخادم TypeScript في مجلد functions بمنطقة us-central1 وبوقت تشغيل Node.js 22.
 - منتقي الملفات: `file_picker` 8.1.5 مستخدم لاختيار PDF والصور عبر Android وiOS وWeb والكمبيوتر؛ تكامل Storage الفعلي يظل خاضعًا لدعم Firebase لكل منصة.
@@ -60,7 +60,7 @@
 2. راجع محتوى `firestore.rules` في فرع `main`.
 3. الصق القواعد وانشرها في مشروع `manager-acfaf`.
 4. فهارس `firestore.indexes.json` تتضمن استعلامات الإشعارات: uid مع createdAt تنازليًا لآخر 50 إشعارًا، وuid مع read لعدّ غير المقروء. انشرها من بيئة موثوقة بالأمر `firebase deploy --only firestore:indexes`.
-5. بعد تفعيل Storage bucket راجع `storage.rules` وانشرها بالأمر `firebase deploy --only storage`.
+5. المرفقات الجديدة تستخدم Cloud Firestore ولا تتطلب تفعيل Storage bucket أو نشر `storage.rules`. أبقِ قواعد Storage فقط عند الحاجة إلى ملفات قديمة مخزنة هناك.
 6. استخدم حسابات وبيانات تجريبية فقط أثناء التحقق الأولي.
 7. لا تضع مفاتيح Service Account أو كلمات المرور أو ملفات التوقيع داخل المستودع.
 
