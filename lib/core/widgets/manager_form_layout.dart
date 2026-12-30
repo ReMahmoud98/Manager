@@ -32,8 +32,10 @@ class ManagerFormLayout extends StatelessWidget {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 470),
-                child: Card(
-                  child: Padding(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Card(
+                    child: Padding(
                     padding: EdgeInsets.all(
                       constraints.maxWidth < 480 ? 22 : 32,
                     ),
@@ -91,6 +93,7 @@ class ManagerFormLayout extends StatelessWidget {
                         ],
                       ],
                     ),
+                  ),
                   ),
                 ),
               ),
