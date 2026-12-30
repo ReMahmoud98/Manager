@@ -161,7 +161,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
 
     String cell(String value) {
-      final formulaLike = RegExp(r'^\\s*[=+\\-@]').hasMatch(value);
+      final formulaLike = RegExp(r'^\s*[=+@-]').hasMatch(value);
       final safeValue = formulaLike ? "'" + value : value;
       return '"' + safeValue.replaceAll('"', '""') + '"';
     }
