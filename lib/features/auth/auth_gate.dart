@@ -35,7 +35,9 @@ class AuthGate extends StatelessWidget {
               return const _LoadingScreen();
             }
             if (profileSnapshot.hasError) {
-              return _ProfileErrorScreen(
+              return _AccountErrorScreen(
+                message:
+                    'تعذر تحميل ملف الحساب. تحقق من قواعد Firestore واتصال الإنترنت.',
                 onSignOut: () => FirebaseAuth.instance.signOut(),
               );
             }
@@ -48,7 +50,37 @@ class AuthGate extends StatelessWidget {
             if (orgId is! String || orgId.isEmpty) {
               return const OrganizationSetupScreen();
             }
-            return const DashboardScreen();
+
+            return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('organizations')
+                  .doc(orgId)
+                  .collection('members')
+                  .doc(user.uid)
+                  .snapshots(),
+              builder: (context, membershipSnapshot) {
+                if (membershipSnapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const _LoadingScreen();
+                }
+                if (membershipSnapshot.hasError) {
+                  return _AccountErrorScreen(
+                    message:
+                        'تعذر التحقق من عضوية المؤسسة. تحقق من قواعد Firestore.',
+                    onSignOut: () => FirebaseAuth.instance.signOut(),
+                  );
+                }
+                final membership = membershipSnapshot.data?.data();
+                if (membership == null || membership['status'] != 'active') {
+                  return _AccountErrorScreen(
+                    message:
+                        'لا توجد عضوية نشطة لهذا الحساب في المؤسسة. تواصل مع مدير المؤسسة.',
+                    onSignOut: () => FirebaseAuth.instance.signOut(),
+                  );
+                }
+                return const DashboardScreen();
+              },
+            );
           },
         );
       },
@@ -65,9 +97,13 @@ class _LoadingScreen extends StatelessWidget {
       );
 }
 
-class _ProfileErrorScreen extends StatelessWidget {
-  const _ProfileErrorScreen({required this.onSignOut});
+class _AccountErrorScreen extends StatelessWidget {
+  const _AccountErrorScreen({
+    required this.message,
+    required this.onSignOut,
+  });
 
+  final String message;
   final VoidCallback onSignOut;
 
   @override
@@ -81,10 +117,7 @@ class _ProfileErrorScreen extends StatelessWidget {
             children: [
               const Icon(Icons.cloud_off_rounded, size: 48),
               const SizedBox(height: 12),
-              const Text(
-                'تعذر تحميل ملف الحساب من Firestore. تحقق من نشر قواعد الأمان واتصال الإنترنت.',
-                textAlign: TextAlign.center,
-              ),
+              Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: onSignOut,
