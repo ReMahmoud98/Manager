@@ -66,12 +66,27 @@ service cloud.firestore {
           || (
             manager(orgId)
             && uid != get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid
+            && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'createdAt'])
             && request.resource.data.uid == uid
             && request.resource.data.role in ['admin', 'manager', 'employee']
             && request.resource.data.status == 'active'
+            && request.resource.data.email is string
+            && request.resource.data.displayName is string
+            && (
+              role(orgId) == 'owner'
+              || (role(orgId) == 'admin' && request.resource.data.role in ['manager', 'employee'])
+              || (role(orgId) == 'manager' && request.resource.data.role == 'employee')
+            )
           );
-        // A member cannot change or remove their own role, and the owner record is protected.
-        allow update, delete: if manager(orgId)
+        // Role changes are deliberately excluded from client-side member updates.
+        allow update: if manager(orgId)
+          && uid != request.auth.uid
+          && uid != get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['displayName', 'status'])
+          && request.resource.data.role == resource.data.role;
+        allow delete: if member(orgId)
+          && role(orgId) in ['owner', 'admin']
           && uid != request.auth.uid
           && uid != get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid;
       }
