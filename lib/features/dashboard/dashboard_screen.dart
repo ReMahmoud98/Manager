@@ -453,12 +453,9 @@ class _OverviewPage extends StatelessWidget {
                       ),
                       SizedBox(
                         width: cardWidth,
-                        child: const _StaticMetric(
-                          title: 'الإجازات',
-                          description: 'سيظهر الملخص عند تفعيل الوحدة',
-                          value: '—',
-                          icon: Icons.event_available_outlined,
-                          tint: AppTheme.softAmber,
+                        child: _PendingLeaveMetric(
+                          orgId: orgId,
+                          canReview: _canManage,
                         ),
                       ),
                       SizedBox(
@@ -658,6 +655,49 @@ class _LiveMetric extends StatelessWidget {
           value: value,
           icon: icon,
           tint: tint,
+        );
+      },
+    );
+  }
+}
+
+class _PendingLeaveMetric extends StatelessWidget {
+  const _PendingLeaveMetric({
+    required this.orgId,
+    required this.canReview,
+  });
+
+  final String orgId;
+  final bool canReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    final collection = FirebaseFirestore.instance
+        .collection('organizations')
+        .doc(orgId)
+        .collection('leaves');
+    final stream = canReview
+        ? collection.snapshots()
+        : collection.where('uid', isEqualTo: user?.uid ?? '').snapshots();
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        final pending = snapshot.hasData
+            ? snapshot.data!.docs
+                .where((doc) => doc.data()['status'] == 'pending')
+                .length
+                .toString()
+            : snapshot.hasError
+                ? '—'
+                : '…';
+        return _MetricSurface(
+          title: 'طلبات الإجازات',
+          description: 'طلبات بانتظار المراجعة',
+          value: pending,
+          icon: Icons.event_available_outlined,
+          tint: AppTheme.softAmber,
         );
       },
     );
