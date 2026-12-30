@@ -2,264 +2,729 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../attendance/attendance_repository.dart';
 import '../attendance/attendance_screen.dart';
 import '../employees/employees_screen.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.orgId, required this.role});
 
   final String orgId;
   final String role;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Manager', style: TextStyle(fontWeight: FontWeight.w800)),
-            Text('نظام إدارة العمال والموظفين',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal)),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'تسجيل الخروج',
-            onPressed: () async {
-              await FirebaseAuth.instance.signOut();
-            },
-            icon: const Icon(Icons.logout_rounded),
-          ),
-          IconButton(
-            tooltip: 'الإشعارات',
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 1000
-                ? 4
-                : constraints.maxWidth >= 600
-                    ? 3
-                    : 2;
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF14243A), Color(0xFF28558A)],
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('لوحة التحكم',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            )),
-                        SizedBox(height: 8),
-                        Text('تابع فريق العمل والعمليات اليومية من مكان واحد.',
-                            style: TextStyle(color: Colors.white70)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text('نظرة عامة',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  GridView.count(
-                    crossAxisCount: columns,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: constraints.maxWidth < 400 ? 1.15 : 1.45,
-                    children: [
-                      if (['owner', 'admin', 'manager'].contains(role))
-                        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                          stream: FirebaseFirestore.instance
-                              .collection('organizations')
-                              .doc(orgId)
-                              .collection('employees')
-                              .snapshots(),
-                          builder: (context, snapshot) {
-                            final value = snapshot.hasData
-                                ? snapshot.data!.size.toString()
-                                : snapshot.hasError
-                                    ? '—'
-                                    : '…';
-                            return _MetricCard(
-                              title: 'الموظفون',
-                              value: value,
-                              icon: Icons.groups_rounded,
-                              color: const Color(0xFF2563EB),
-                            );
-                          },
-                        )
-                      else
-                        const _MetricCard(
-                          title: 'الموظفون',
-                          value: '—',
-                          icon: Icons.groups_rounded,
-                          color: Color(0xFF2563EB),
-                        ),
-                      if (['owner', 'admin', 'manager'].contains(role))
-                        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                          stream: FirebaseFirestore.instance
-                              .collection('organizations')
-                              .doc(orgId)
-                              .collection('attendance')
-                              .where(
-                                'dateKey',
-                                isEqualTo: AttendanceRepository.dateKeyFor(
-                                  DateTime.now(),
-                                ),
-                              )
-                              .snapshots(),
-                          builder: (context, snapshot) => _MetricCard(
-                            title: 'الحضور اليوم',
-                            value: snapshot.hasData
-                                ? snapshot.data!.size.toString()
-                                : snapshot.hasError
-                                    ? '—'
-                                    : '…',
-                            icon: Icons.fact_check_rounded,
-                            color: const Color(0xFF0F9D78),
-                          ),
-                        )
-                      else
-                        const _MetricCard(
-                          title: 'الحضور اليوم',
-                          value: '—',
-                          icon: Icons.fact_check_rounded,
-                          color: Color(0xFF0F9D78),
-                        ),
-                      _MetricCard(
-                        title: 'الإجازات',
-                        value: '—',
-                        icon: Icons.event_available_rounded,
-                        color: Color(0xFFB7791F),
-                      ),
-                      _MetricCard(
-                        title: 'المستحقات',
-                        value: '₪ —',
-                        icon: Icons.payments_rounded,
-                        color: Color(0xFF7C3AED),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  const Text('الإدارة',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  if (['owner', 'admin', 'manager'].contains(role))
-                    _MenuTile(
-                      icon: Icons.badge_outlined,
-                      title: 'إدارة الموظفين',
-                      subtitle: 'الملفات والبيانات الوظيفية',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              EmployeesScreen(orgId: orgId, role: role),
-                        ),
-                      ),
-                    ),
-                  if (['owner', 'admin', 'manager'].contains(role))
-                    _MenuTile(
-                      icon: Icons.schedule_rounded,
-                      title: 'الحضور والانصراف',
-                      subtitle: 'سجلات الدوام والتأخير',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => AttendanceScreen(orgId: orgId),
-                        ),
-                      ),
-                    ),
-                  const _MenuTile(
-                    icon: Icons.account_balance_wallet_outlined,
-                    title: 'الرواتب والسلف',
-                    subtitle: 'الرواتب والخصومات والإضافي',
-                  ),
-                  const _MenuTile(
-                    icon: Icons.apartment_rounded,
-                    title: 'المشاريع ومواقع العمل',
-                    subtitle: 'توزيع الفرق ومتابعة المواقع',
-                  ),
-                  const _MenuTile(
-                    icon: Icons.bar_chart_rounded,
-                    title: 'التقارير والمصروفات',
-                    subtitle: 'ملخصات الأداء والحسابات',
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
+  State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
+class _DashboardScreenState extends State<DashboardScreen> {
+  int _selectedIndex = 0;
 
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
+  bool get _canManage =>
+      ['owner', 'admin', 'manager'].contains(widget.role);
+
+  List<_Destination> get _destinations => [
+        const _Destination(
+          label: 'الرئيسية',
+          icon: Icons.space_dashboard_outlined,
+          selectedIcon: Icons.space_dashboard_rounded,
+        ),
+        if (_canManage) ...[
+          const _Destination(
+            label: 'الموظفون',
+            icon: Icons.groups_outlined,
+            selectedIcon: Icons.groups_rounded,
+          ),
+          const _Destination(
+            label: 'الحضور والانصراف',
+            icon: Icons.schedule_outlined,
+            selectedIcon: Icons.schedule_rounded,
+          ),
+        ],
+      ];
+
+  void _select(int index) => setState(() => _selectedIndex = index);
+
+  Widget _selectedPage() {
+    if (_selectedIndex == 0) {
+      return _OverviewPage(
+        orgId: widget.orgId,
+        role: widget.role,
+        onOpenEmployees: _canManage ? () => _select(1) : null,
+        onOpenAttendance: _canManage ? () => _select(2) : null,
+      );
+    }
+    if (_canManage && _selectedIndex == 1) {
+      return EmployeesScreen(orgId: widget.orgId, role: widget.role);
+    }
+    if (_canManage && _selectedIndex == 2) {
+      return AttendanceScreen(orgId: widget.orgId);
+    }
+    return _OverviewPage(orgId: widget.orgId, role: widget.role);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Icon(icon, color: color, size: 26),
-            Text(value,
-                style:
-                    const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-            Text(title,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final desktop = constraints.maxWidth >= 1000;
+        return Scaffold(
+          body: SafeArea(
+            child: Row(
+              children: [
+                if (desktop)
+                  _DesktopSidebar(
+                    destinations: _destinations,
+                    selectedIndex: _selectedIndex,
+                    onSelect: _select,
+                  ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _TopBar(onSignOut: () async {
+                        await FirebaseAuth.instance.signOut();
+                      }),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: KeyedSubtree(
+                            key: ValueKey(_selectedIndex),
+                            child: _selectedPage(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          bottomNavigationBar: desktop
+              ? null
+              : NavigationBar(
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: _select,
+                  destinations: _destinations
+                      .map(
+                        (item) => NavigationDestination(
+                          icon: Icon(item.icon),
+                          selectedIcon: Icon(item.selectedIcon),
+                          label: item.label,
+                        ),
+                      )
+                      .toList(),
+                ),
+        );
+      },
+    );
+  }
+}
+
+class _Destination {
+  const _Destination({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
+class _DesktopSidebar extends StatelessWidget {
+  const _DesktopSidebar({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  final List<_Destination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 248,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(left: BorderSide(color: AppTheme.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppTheme.softBlue,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.business_center_rounded,
+                    color: AppTheme.primary,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Manager',
+                      style: TextStyle(
+                        color: AppTheme.ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'إدارة الموارد البشرية',
+                      style: TextStyle(color: AppTheme.muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: Text(
+              'القائمة الرئيسية',
+              style: TextStyle(
+                color: AppTheme.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          for (var index = 0; index < destinations.length; index++)
+            _SidebarItem(
+              destination: destinations[index],
+              selected: selectedIndex == index,
+              onTap: () => onSelect(index),
+            ),
+          const Spacer(),
+          const Divider(height: 1),
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text(
+              'Manager  •  نظام إدارة العمل',
+              style: TextStyle(color: AppTheme.muted, fontSize: 11),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _Destination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      child: Material(
+        color: selected ? AppTheme.softBlue : Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(11),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            child: Row(
+              children: [
+                Icon(
+                  selected ? destination.selectedIcon : destination.icon,
+                  size: 20,
+                  color: selected ? AppTheme.primary : AppTheme.muted,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  destination.label,
+                  style: TextStyle(
+                    color: selected ? AppTheme.ink : AppTheme.muted,
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.onSignOut});
+
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    return Container(
+      height: 72,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: AppTheme.line)),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'مساحة العمل',
+                  style: TextStyle(
+                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'إدارة الفريق والعمليات اليومية',
+                  style: TextStyle(color: AppTheme.muted, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          if (user?.email != null && MediaQuery.sizeOf(context).width >= 650)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+              child: Text(
+                user!.email!,
+                style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+              ),
+            ),
+          IconButton(
+            tooltip: 'تسجيل الخروج',
+            onPressed: onSignOut,
+            style: IconButton.styleFrom(
+              backgroundColor: AppTheme.canvas,
+              foregroundColor: AppTheme.ink,
+            ),
+            icon: const Icon(Icons.logout_rounded, size: 19),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OverviewPage extends StatelessWidget {
+  const _OverviewPage({
+    required this.orgId,
+    required this.role,
+    this.onOpenEmployees,
+    this.onOpenAttendance,
+  });
+
+  final String orgId;
+  final String role;
+  final VoidCallback? onOpenEmployees;
+  final VoidCallback? onOpenAttendance;
+
+  bool get _canManage =>
+      ['owner', 'admin', 'manager'].contains(role);
+
+  @override
+  Widget build(BuildContext context) {
+    final today = AttendanceRepository.dateKeyFor(DateTime.now());
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth > 1280
+            ? 1280.0
+            : constraints.maxWidth;
+        final columns = width >= 1080 ? 4 : width >= 680 ? 2 : 1;
+        final spacing = 14.0;
+        final cardWidth =
+            (width - 48 - (spacing * (columns - 1))) / columns;
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: width < 500 ? 18 : 28,
+            vertical: 26,
+          ),
+          child: Center(
+            child: SizedBox(
+              width: width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _WelcomePanel(canManage: _canManage),
+                  const SizedBox(height: 28),
+                  const _SectionHeading(
+                    title: 'نظرة عامة',
+                    subtitle: 'ملخص سريع عن العمل اليوم',
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      SizedBox(
+                        width: cardWidth,
+                        child: _LiveMetric(
+                          title: 'الموظفون',
+                          description: 'إجمالي سجلات الموظفين',
+                          icon: Icons.groups_outlined,
+                          tint: AppTheme.softBlue,
+                          valueStream: _canManage
+                              ? FirebaseFirestore.instance
+                                  .collection('organizations')
+                                  .doc(orgId)
+                                  .collection('employees')
+                                  .snapshots()
+                              : null,
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: _LiveMetric(
+                          title: 'الحضور اليوم',
+                          description: 'سجلات الدوام المسجلة',
+                          icon: Icons.fact_check_outlined,
+                          tint: AppTheme.softGreen,
+                          valueStream: _canManage
+                              ? FirebaseFirestore.instance
+                                  .collection('organizations')
+                                  .doc(orgId)
+                                  .collection('attendance')
+                                  .where('dateKey', isEqualTo: today)
+                                  .snapshots()
+                              : null,
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: const _StaticMetric(
+                          title: 'الإجازات',
+                          description: 'سيظهر الملخص عند تفعيل الوحدة',
+                          value: '—',
+                          icon: Icons.event_available_outlined,
+                          tint: AppTheme.softAmber,
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: const _StaticMetric(
+                          title: 'الرواتب',
+                          description: 'سيظهر الملخص عند تفعيل الوحدة',
+                          value: '₪ —',
+                          icon: Icons.account_balance_wallet_outlined,
+                          tint: AppTheme.softRose,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_canManage) ...[
+                    const SizedBox(height: 30),
+                    const _SectionHeading(
+                      title: 'الوصول السريع',
+                      subtitle: 'انتقل مباشرة إلى المهام اليومية',
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 14,
+                      children: [
+                        SizedBox(
+                          width: width >= 720
+                              ? (width - 14) / 2
+                              : width,
+                          child: _QuickActionCard(
+                            icon: Icons.person_search_outlined,
+                            title: 'إدارة الموظفين',
+                            subtitle: 'عرض الملفات وإضافة موظفين وتحديث بياناتهم',
+                            onTap: onOpenEmployees,
+                          ),
+                        ),
+                        SizedBox(
+                          width: width >= 720
+                              ? (width - 14) / 2
+                              : width,
+                          child: _QuickActionCard(
+                            icon: Icons.schedule_outlined,
+                            title: 'الحضور والانصراف',
+                            subtitle: 'متابعة سجلات الدوام وتسجيل الانصراف',
+                            onTap: onOpenAttendance,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Text(
+                    'يتم تحديث بيانات الموظفين والحضور من قاعدة البيانات مباشرة.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppTheme.muted,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _WelcomePanel extends StatelessWidget {
+  const _WelcomePanel({required this.canManage});
+
+  final bool canManage;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF0F5),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFDCE4EB)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  canManage ? 'مرحبًا بك في Manager' : 'مرحبًا بك',
+                  style: const TextStyle(
+                    color: AppTheme.ink,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  canManage
+                      ? 'كل ما تحتاجه لمتابعة فريق العمل في مساحة واحدة.'
+                      : 'يمكنك متابعة معلومات العمل والمهام المرتبطة بحسابك.',
+                  style: const TextStyle(
+                    color: Color(0xFF627286),
+                    height: 1.5,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 18),
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: const Icon(
+              Icons.dashboard_customize_outlined,
+              color: AppTheme.primary,
+              size: 29,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.ink,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+        ),
+      ],
+    );
+  }
+}
+
+class _LiveMetric extends StatelessWidget {
+  const _LiveMetric({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.tint,
+    required this.valueStream,
+  });
+
+  final String title;
+  final String description;
+  final IconData icon;
+  final Color tint;
+  final Stream<QuerySnapshot<Map<String, dynamic>>>? valueStream;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: valueStream,
+      builder: (context, snapshot) {
+        final value = valueStream == null
+            ? '—'
+            : snapshot.hasData
+                ? snapshot.data!.size.toString()
+                : snapshot.hasError
+                    ? '—'
+                    : '…';
+        return _MetricSurface(
+          title: title,
+          description: description,
+          value: value,
+          icon: icon,
+          tint: tint,
+        );
+      },
+    );
+  }
+}
+
+class _StaticMetric extends StatelessWidget {
+  const _StaticMetric({
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.icon,
+    required this.tint,
+  });
+
+  final String title;
+  final String description;
+  final String value;
+  final IconData icon;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => _MetricSurface(
+        title: title,
+        description: description,
+        value: value,
+        icon: icon,
+        tint: tint,
+      );
+}
+
+class _MetricSurface extends StatelessWidget {
+  const _MetricSurface({
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.icon,
+    required this.tint,
+  });
+
+  final String title;
+  final String description;
+  final String value;
+  final IconData icon;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppTheme.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: tint,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, color: AppTheme.primary, size: 20),
+              ),
+              const Spacer(),
+              Text(
+                value,
+                style: const TextStyle(
+                  color: AppTheme.ink,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 17),
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppTheme.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            description,
+            style: const TextStyle(color: AppTheme.muted, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActionCard extends StatelessWidget {
+  const _QuickActionCard({
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.onTap,
+    required this.onTap,
   });
 
   final IconData icon;
@@ -269,20 +734,62 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFFEAF0FC),
-          foregroundColor: const Color(0xFF2563EB),
-          child: Icon(icon),
-        ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_left_rounded),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppTheme.line),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppTheme.softBlue,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: AppTheme.primary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppTheme.ink,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: AppTheme.muted,
+                size: 15,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
