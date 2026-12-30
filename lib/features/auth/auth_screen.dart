@@ -1,6 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/firebase/firebase_bootstrap.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/manager_form_layout.dart';
 import 'auth_repository.dart';
 import 'registration_screen.dart';
 
@@ -31,7 +34,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (!FirebaseBootstrap.isConfigured) {
       setState(() => _error = FirebaseBootstrap.initializationError != null
           ? 'تعذر تهيئة Firebase: ${FirebaseBootstrap.initializationError}'
-          : 'إعداد Firebase غير متاح لهذه المنصة بعد. إعداد Android هو المتوفر حاليًا.');
+          : 'إعداد Firebase غير متاح لهذه المنصة بعد.');
       return;
     }
     setState(() {
@@ -44,9 +47,9 @@ class _AuthScreenState extends State<AuthScreen> {
         password: _password.text,
       );
     } on FirebaseAuthException catch (e) {
-      setState(() => _error = _messageFor(e.code));
+      if (mounted) setState(() => _error = _messageFor(e.code));
     } catch (_) {
-      setState(() => _error = 'تعذر تسجيل الدخول. حاول مرة أخرى.');
+      if (mounted) setState(() => _error = 'تعذر تسجيل الدخول. حاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -59,7 +62,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     if (!FirebaseBootstrap.isConfigured) {
-      setState(() => _error = 'لم يتم ربط Firebase بعد.');
+      setState(() => _error = 'إعداد Firebase غير متاح لهذه المنصة بعد.');
       return;
     }
     setState(() {
@@ -67,10 +70,15 @@ class _AuthScreenState extends State<AuthScreen> {
       _error = null;
     });
     try {
-      await AuthRepository(FirebaseAuth.instance).sendPasswordReset(email: email);
+      await AuthRepository(FirebaseAuth.instance)
+          .sendPasswordReset(email: email);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('إذا كان الحساب موجوداً، ستصلك رسالة لإعادة تعيين كلمة المرور.')),
+          const SnackBar(
+            content: Text(
+              'إذا كان الحساب موجوداً، ستصلك رسالة لإعادة تعيين كلمة المرور.',
+            ),
+          ),
         );
       }
     } on FirebaseAuthException catch (e) {
@@ -102,101 +110,105 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.business_center_rounded,
-                      size: 58, color: Color(0xFF2563EB)),
-                  const SizedBox(height: 16),
-                  const Text('مرحباً بك في Manager',
-                      textAlign: TextAlign.center,
-                      style:
-                          TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                  const Text('سجّل الدخول لإدارة فريق العمل',
-                      textAlign: TextAlign.center),
-                  const SizedBox(height: 30),
-                  TextFormField(
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'البريد الإلكتروني',
-                      prefixIcon: Icon(Icons.email_outlined),
-                    ),
-                    validator: (v) => v == null || !v.contains('@')
-                        ? 'أدخل بريداً إلكترونياً صحيحاً'
+      body: ManagerFormLayout(
+        icon: Icons.business_center_outlined,
+        title: 'مرحباً بك في Manager',
+        subtitle: 'سجّل الدخول لمتابعة فريق العمل والعمليات اليومية.',
+        footer: 'نظام موحّد لإدارة الموظفين والدوام والعمليات الإدارية.',
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.username, AutofillHints.email],
+                decoration: const InputDecoration(
+                  labelText: 'البريد الإلكتروني',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+                validator: (value) =>
+                    value == null || !value.trim().contains('@')
+                        ? 'أدخل بريداً إلكترونياً صحيحاً.'
                         : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _password,
-                    obscureText: _obscure,
-                    decoration: InputDecoration(
-                      labelText: 'كلمة المرور',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        onPressed: () =>
-                            setState(() => _obscure = !_obscure),
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
-                      ),
-                    ),
-                    validator: (v) => v == null || v.length < 6
-                        ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
-                        : null,
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 14),
-                    Text(_error!,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error)),
-                  ],
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: _busy ? null : _signIn,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: _busy
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('تسجيل الدخول'),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _busy ? null : _resetPassword,
-                    child: const Text('نسيت كلمة المرور؟'),
-                  ),
-                  if (FirebaseBootstrap.isConfigured)
-                    OutlinedButton.icon(
-                      onPressed: _busy
-                          ? null
-                          : () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const RegistrationScreen(),
-                                ),
-                              ),
-                      icon: const Icon(Icons.person_add_alt_1_rounded),
-                      label: const Text('إنشاء حساب مدير المؤسسة'),
-                    ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'يتم إنشاء حسابات الموظفين بواسطة مدير المؤسسة بعد تفعيل Firebase.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
               ),
-            ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _password,
+                obscureText: _obscure,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                onFieldSubmitted: (_) => _busy ? null : _signIn(),
+                decoration: InputDecoration(
+                  labelText: 'كلمة المرور',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                validator: (value) => value == null || value.length < 6
+                    ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.'
+                    : null,
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: _busy ? null : _resetPassword,
+                  child: const Text('نسيت كلمة المرور؟'),
+                ),
+              ),
+              if (_error != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.softRose,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(
+                      color: Color(0xFF865858),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+              FilledButton(
+                onPressed: _busy ? null : _signIn,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: _busy
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('تسجيل الدخول'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (FirebaseBootstrap.isConfigured)
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const RegistrationScreen(),
+                            ),
+                          ),
+                  icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+                  label: const Text('إنشاء حساب مدير المؤسسة'),
+                ),
+            ],
           ),
         ),
       ),
