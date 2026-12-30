@@ -56,6 +56,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     double totalExpenses = 0;
     double monthlyExpenses = 0;
+    final monthlyTrendTotals = <DateTime, double>{};
+    for (var offset = 5; offset >= 0; offset--) {
+      final month = DateTime(now.year, now.month - offset, 1);
+      monthlyTrendTotals[month] = 0;
+    }
     final byCategory = <String, double>{};
     for (final expense in expenses) {
       final data = expense.data();
@@ -70,11 +75,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
         if (value.year == now.year && value.month == now.month) {
           monthlyExpenses += amount;
         }
+        final monthKey = DateTime(value.year, value.month, 1);
+        if (monthlyTrendTotals.containsKey(monthKey)) {
+          monthlyTrendTotals[monthKey] =
+              (monthlyTrendTotals[monthKey] ?? 0) + amount;
+        }
       }
     }
 
     final categories = byCategory.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    final monthlyExpenseTrend = monthlyTrendTotals.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
     final expenseRows = expenses.map((expense) {
       final data = expense.data();
       final rawDate = data['expenseDate'];
@@ -101,6 +113,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       categoryTotals: categories,
       expenseRecords: expenses.length,
       expenseRows: expenseRows,
+      monthlyExpenseTrend: monthlyExpenseTrend,
     );
   }
 
@@ -120,6 +133,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ['ملخص', 'إجمالي المصروفات', '', data.totalExpenses.toStringAsFixed(2), '', ''],
       ['ملخص', 'مصروفات الشهر', '', data.monthlyExpenses.toStringAsFixed(2), '', ''],
     ];
+    for (final entry in data.monthlyExpenseTrend) {
+      rows.add([
+        'اتجاه شهري',
+        entry.key.month.toString().padLeft(2, '0') + '/' + entry.key.year.toString(),
+        '',
+        entry.value.toStringAsFixed(2),
+        '',
+        '',
+      ]);
+    }
     for (final expense in data.expenseRows) {
       final date = expense.date;
       final dateLabel = date == null
@@ -322,6 +345,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           categories: data.categoryTotals,
                           maxCategory: maxCategory,
                         ),
+                        const SizedBox(height: 16),
+                        _MonthlyExpenseTrend(entries: data.monthlyExpenseTrend),
                         const SizedBox(height: 18),
                         const Text(
                           'ملاحظة',
@@ -367,6 +392,7 @@ class _ReportData {
     required this.categoryTotals,
     required this.expenseRecords,
     required this.expenseRows,
+    required this.monthlyExpenseTrend,
   });
 
   final int employees;
@@ -380,6 +406,7 @@ class _ReportData {
   final List<MapEntry<String, double>> categoryTotals;
   final int expenseRecords;
   final List<_ExpenseReportRow> expenseRows;
+  final List<MapEntry<DateTime, double>> monthlyExpenseTrend;
 }
 
 class _ExpenseReportRow {
@@ -555,6 +582,110 @@ class _ExpenseReportPanel extends StatelessWidget {
                 fraction: maxCategory <= 0 ? 0 : entry.value / maxCategory,
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthlyExpenseTrend extends StatelessWidget {
+  const _MonthlyExpenseTrend({required this.entries});
+
+  final List<MapEntry<DateTime, double>> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = entries.fold<double>(
+      0,
+      (current, entry) => entry.value > current ? entry.value : current,
+    );
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppTheme.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'حركة المصروفات — آخر 6 أشهر',
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'مقارنة شهرية للقيم المسجلة بالشيكل',
+            style: TextStyle(color: AppTheme.muted, fontSize: 10),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: entries.map((entry) {
+              final fraction = maxValue <= 0
+                  ? 0.0
+                  : (entry.value / maxValue).clamp(0.0, 1.0).toDouble();
+              final month = entry.key.month.toString().padLeft(2, '0');
+              final year = (entry.key.year % 100).toString().padLeft(2, '0');
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Column(
+                    children: [
+                      Text(
+                        entry.value.toStringAsFixed(0),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      SizedBox(
+                        height: 76,
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FractionallySizedBox(
+                            heightFactor: fraction,
+                            child: Container(
+                              width: 18,
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        '$month/$year',
+                        style: const TextStyle(
+                          color: AppTheme.ink,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          if (maxValue <= 0) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'لا توجد مصروفات مسجلة خلال هذه الفترة.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.muted, fontSize: 10),
+            ),
+          ],
         ],
       ),
     );
