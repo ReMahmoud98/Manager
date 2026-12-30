@@ -46,17 +46,63 @@ class EmployeeRepository {
     required String orgId,
     required String employeeId,
     required bool active,
-  }) {
-    return _employees(orgId).doc(employeeId).update({
-      'active': active,
-      'updatedAt': FieldValue.serverTimestamp(),
+  }) async {
+    final employeeRef = _employees(orgId).doc(employeeId);
+    final memberCollection =
+        _firestore.collection('organizations').doc(orgId).collection('members');
+
+    await _firestore.runTransaction((transaction) async {
+      final employeeSnapshot = await transaction.get(employeeRef);
+      if (!employeeSnapshot.exists) {
+        throw StateError('سجل الموظف غير موجود.');
+      }
+
+      final employeeUid = employeeSnapshot.data()?['uid'];
+      DocumentReference<Map<String, dynamic>>? memberRef;
+      DocumentSnapshot<Map<String, dynamic>>? memberSnapshot;
+      if (employeeUid is String && employeeUid.isNotEmpty) {
+        memberRef = memberCollection.doc(employeeUid);
+        memberSnapshot = await transaction.get(memberRef);
+      }
+
+      transaction.update(employeeRef, {
+        'active': active,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (memberRef != null && memberSnapshot!.exists) {
+        transaction.update(memberRef, {
+          'status': active ? 'active' : 'inactive',
+        });
+      }
     });
   }
 
   Future<void> deleteEmployee({
     required String orgId,
     required String employeeId,
-  }) {
-    return _employees(orgId).doc(employeeId).delete();
+  }) async {
+    final employeeRef = _employees(orgId).doc(employeeId);
+    final memberCollection =
+        _firestore.collection('organizations').doc(orgId).collection('members');
+
+    await _firestore.runTransaction((transaction) async {
+      final employeeSnapshot = await transaction.get(employeeRef);
+      if (!employeeSnapshot.exists) {
+        throw StateError('سجل الموظف غير موجود.');
+      }
+
+      final employeeUid = employeeSnapshot.data()?['uid'];
+      DocumentReference<Map<String, dynamic>>? memberRef;
+      DocumentSnapshot<Map<String, dynamic>>? memberSnapshot;
+      if (employeeUid is String && employeeUid.isNotEmpty) {
+        memberRef = memberCollection.doc(employeeUid);
+        memberSnapshot = await transaction.get(memberRef);
+      }
+
+      transaction.delete(employeeRef);
+      if (memberRef != null && memberSnapshot!.exists) {
+        transaction.update(memberRef, {'status': 'inactive'});
+      }
+    });
   }
 }
