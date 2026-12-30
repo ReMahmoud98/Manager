@@ -281,6 +281,7 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
         subject: fileName,
         text: 'مرفق الموظف: $fileName',
         sharePositionOrigin: origin,
+        fileNameOverrides: [fileName],
       );
       _message('تم فتح خيارات مشاركة الملف أو حفظه.');
     } on FirebaseException catch (error) {
