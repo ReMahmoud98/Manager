@@ -1,14 +1,18 @@
-# إعداد Firebase
+# إعداد Firebase لمشروع Manager
 
-هذا المستودع يحتوي الآن على الهيكل الأولي للتطبيق، ولم يتم ربطه بمشروع Firebase فعلي بعد.
+## إعداد Android
+- مشروع Firebase: manager-acfaf
+- اسم الحزمة المسجل: com.manager.workforce
+- تمت إضافة خيارات Firebase لتطبيق Android في FirebaseBootstrap.
+- لا يزال مجلد Android غير موجود في المستودع؛ عند إنشاء منصة Flutter يجب ضبط applicationId على اسم الحزمة أعلاه، وإضافة google-services.json إلى android/app وتطبيق Google Services Gradle plugin حسب إعداد Flutter.
+- المنصات الأخرى تحتاج تسجيل تطبيقاتها وإعداد خياراتها بشكل منفصل.
 
-## المطلوب عند تجهيز مشروع Firebase
+## الخدمات
+- Authentication: تم تفعيل البريد الإلكتروني وكلمة المرور في لوحة Firebase.
+- Firestore: تم إنشاء قاعدة البيانات الافتراضية.
+- Storage: مؤجل؛ طلبت اللوحة ترقية الخطة.
+- الإشعارات: تحتاج إعدادًا منفصلًا.
 
-1. إنشاء Firebase project خاص بالمؤسسة.
-2. تسجيل تطبيقات Android وiOS والويب، وإعداد تطبيق Windows عند الحاجة.
-3. تشغيل FlutterFire CLI محلياً لتوليد `lib/firebase_options.dart`.
-4. تهيئة Firebase في `main.dart` باستخدام `DefaultFirebaseOptions.currentPlatform`.
-5. تفعيل Authentication وCloud Firestore وStorage وCloud Messaging.
-6. إضافة قواعد Firestore وStorage التي تعزل بيانات كل مؤسسة وتتحقق من الأدوار على الخادم.
-
-لا تضع مفاتيح service account أو ملفات التوقيع أو كلمات المرور داخل Git. استخدم GitHub Actions Secrets وملفات إعداد آمنة.
+## قبل الاستخدام الفعلي
+تهيئة التطبيق لا تنشر قواعد Firestore تلقائيًا. يجب مراجعة قواعد firestore.rules وتعديلها لتقييد العضويات والأدوار والبيانات الحساسة، ثم نشرها إلى المشروع الصحيح بعد التحقق. لا تضف بيانات موظفين حقيقية قبل ذلك.
+يلزم أيضًا استكمال واجهات إدارة المؤسسات والموظفين وربطها بالبيانات. لا تحفظ مفاتيح حسابات الخدمة أو كلمات المرور في المستودع.
