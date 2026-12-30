@@ -170,11 +170,12 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen> {
 
               return LayoutBuilder(
                 builder: (context, constraints) {
-                  final width = constraints.maxWidth > 820
-                      ? 820.0
-                      : constraints.maxWidth;
                   final horizontal =
                       constraints.maxWidth < 500 ? 16.0 : 28.0;
+                  final availableWidth =
+                      constraints.maxWidth - (horizontal * 2);
+                  final width =
+                      availableWidth > 820 ? 820.0 : availableWidth;
 
                   return SingleChildScrollView(
                     padding: EdgeInsets.symmetric(
