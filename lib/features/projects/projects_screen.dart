@@ -757,6 +757,7 @@ class _ProjectDialogState extends State<_ProjectDialog> {
                 TextFormField(
                   controller: _name,
                   autofocus: true,
+                  textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'اسم المشروع',
