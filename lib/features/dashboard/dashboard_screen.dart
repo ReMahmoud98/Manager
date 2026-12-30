@@ -81,7 +81,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Expanded(
                   child: Column(
                     children: [
-                      _TopBar(onSignOut: () async {
+                      _TopBar(
+                        title: _destinations[_selectedIndex].label,
+                        onSignOut: () async {
                         await FirebaseAuth.instance.signOut();
                       }),
                       Expanded(
@@ -275,8 +277,9 @@ class _SidebarItem extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onSignOut});
+  const _TopBar({required this.title, required this.onSignOut});
 
+  final String title;
   final VoidCallback onSignOut;
 
   @override
@@ -297,7 +300,7 @@ class _TopBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'مساحة العمل',
+                  title,
                   style: TextStyle(
                     color: AppTheme.ink,
                     fontWeight: FontWeight.w800,
@@ -306,7 +309,7 @@ class _TopBar extends StatelessWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  'إدارة الفريق والعمليات اليومية',
+                  'Manager  •  إدارة الفريق والعمليات اليومية',
                   style: TextStyle(color: AppTheme.muted, fontSize: 11),
                 ),
               ],
