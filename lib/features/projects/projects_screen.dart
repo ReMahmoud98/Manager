@@ -741,7 +741,9 @@ class _ProjectDialogState extends State<_ProjectDialog> {
     return AlertDialog(
       title: Text(editing ? 'تعديل المشروع' : 'مشروع جديد'),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width * 0.88,
+        width: MediaQuery.sizeOf(context).width * 0.88 > 440
+            ? 440
+            : MediaQuery.sizeOf(context).width * 0.88,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
