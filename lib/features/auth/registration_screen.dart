@@ -89,8 +89,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             'أنشئ حساب الدخول أولاً، ثم أكمل إعداد بيانات المؤسسة.',
         footer:
             'استخدم بريدًا إلكترونيًا يمكنك الوصول إليه لاستلام رسائل الحساب.',
-        child: Form(
-          key: _formKey,
+        child: AutofillGroup(
+          child: Form(
+            key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -171,6 +172,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
