@@ -83,6 +83,17 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=ios .
+      - name: Set iOS bundle identifier and minimum target
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          project = Path("ios/Runner.xcodeproj/project.pbxproj")
+          if project.exists():
+              text = project.read_text(encoding="utf-8")
+              text = text.replace("com.example.manager", "com.manager.workforce")
+              text = text.replace("IPHONEOS_DEPLOYMENT_TARGET = 12.0;", "IPHONEOS_DEPLOYMENT_TARGET = 15.0;")
+              project.write_text(text, encoding="utf-8")
+          PY
       - run: flutter pub get
       - name: Build unsigned iOS app
         run: flutter build ios --release --no-codesign
