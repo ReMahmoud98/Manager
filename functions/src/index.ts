@@ -469,27 +469,6 @@ function requireCents(value: unknown, field: string, allowZero = true): number {
   return value;
 }
 
-async function requireOrganizationManager(
-  orgId: string,
-  uid: string,
-): Promise<string> {
-  const member = await db
-    .collection("organizations")
-    .doc(orgId)
-    .collection("members")
-    .doc(uid)
-    .get();
-
-  if (!member.exists || member.get("status") !== "active") {
-    throw new HttpsError("permission-denied", "لا توجد عضوية نشطة في المؤسسة.");
-  }
-  const role = member.get("role");
-  if (!["owner", "admin", "manager"].includes(role)) {
-    throw new HttpsError("permission-denied", "لا تملك صلاحية تنفيذ هذه العملية.");
-  }
-  return String(role);
-}
-
 function payrollRecordId(employeeId: string, period: string): string {
   return createHash("sha256")
     .update(employeeId + ":" + period)
