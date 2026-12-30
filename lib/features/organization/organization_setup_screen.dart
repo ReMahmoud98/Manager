@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -17,8 +18,11 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _organizationName = TextEditingController();
   final _displayName = TextEditingController();
+  final _inviteCode = TextEditingController();
   bool _busy = false;
+  bool _acceptingInvite = false;
   String? _error;
+  String? _inviteError;
 
   @override
   void initState() {
@@ -31,6 +35,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
   void dispose() {
     _organizationName.dispose();
     _displayName.dispose();
+    _inviteCode.dispose();
     super.dispose();
   }
 
@@ -71,6 +76,83 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
     }
   }
 
+  Future<void> _acceptInvite() async {
+    final code = _inviteCode.text.trim();
+    if (code.isEmpty) {
+      setState(() => _inviteError = 'أدخل رمز الدعوة أولاً.');
+      return;
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      setState(() => _inviteError = 'انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
+      return;
+    }
+
+    setState(() {
+      _acceptingInvite = true;
+      _inviteError = null;
+    });
+
+    try {
+      await user.reload();
+      final refreshedUser = FirebaseAuth.instance.currentUser;
+      if (refreshedUser == null) {
+        throw StateError('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
+      }
+      if (!refreshedUser.emailVerified) {
+        await refreshedUser.sendEmailVerification();
+        if (mounted) {
+          setState(() {
+            _inviteError =
+                'يجب تأكيد بريدك أولاً. أرسلنا رسالة تحقق جديدة إلى بريدك؛ افتحها ثم أعد المحاولة.';
+          });
+        }
+        return;
+      }
+
+      await FirebaseFunctions.instanceFor(region: 'us-central1')
+          .httpsCallable('acceptEmployeeInvite')
+          .call({'inviteCode': code});
+
+      if (!mounted) return;
+      setState(() => _inviteError = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم قبول الدعوة. جارٍ فتح مساحة عمل المؤسسة.'),
+        ),
+      );
+    } on FirebaseFunctionsException catch (error) {
+      final message = switch (error.code) {
+        'invalid-argument' => 'رمز الدعوة غير صالح. تحقق من الرمز المنسوخ.',
+        'permission-denied' => 'رمز الدعوة غير صحيح أو لم يعد منشئها مخولاً.',
+        'not-found' => 'الدعوة أو المؤسسة غير موجودة.',
+        'deadline-exceeded' => 'انتهت صلاحية الدعوة. اطلب رمزًا جديدًا.',
+        'already-exists' => 'هذا الحساب لديه عضوية مسجلة بالفعل.',
+        'failed-precondition' => error.message ??
+            'لا يمكن قبول الدعوة بهذا الحساب. تحقق من البريد والمؤسسة.',
+        'unauthenticated' => 'سجّل الدخول ثم حاول قبول الدعوة.',
+        _ => 'تعذر قبول الدعوة. تحقق من الاتصال ونشر خدمات Firebase.',
+      };
+      if (mounted) setState(() => _inviteError = message);
+    } on FirebaseAuthException catch (error) {
+      if (mounted) {
+        setState(() => _inviteError = error.code == 'network-request-failed'
+            ? 'تحقق من اتصال الإنترنت ثم حاول مجددًا.'
+            : 'تعذر التحقق من البريد الإلكتروني.');
+      }
+    } on StateError catch (error) {
+      if (mounted) setState(() => _inviteError = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() =>
+            _inviteError = 'تعذر قبول الدعوة. تحقق من الرمز وحاول مجددًا.');
+      }
+    } finally {
+      if (mounted) setState(() => _acceptingInvite = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,11 +173,90 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
             'أدخل بيانات المؤسسة لإنشاء مساحة العمل وربط حسابك بصفة المالك.',
         footer:
             'يمكنك إضافة الموظفين وإدارة بقية التفاصيل بعد إكمال هذه الخطوة.',
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFE2E7ED)),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'لديك رمز دعوة؟',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'سجّل الدخول بالبريد الذي استلم الدعوة، وتأكد من صحة البريد قبل إدخال الرمز.',
+                    style: TextStyle(fontSize: 11, height: 1.5),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _inviteCode,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'رمز الدعوة',
+                      hintText: 'الصق الرمز هنا',
+                      prefixIcon: Icon(Icons.vpn_key_outlined),
+                    ),
+                  ),
+                  if (_inviteError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _inviteError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 11,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _acceptingInvite ? null : _acceptInvite,
+                    icon: _acceptingInvite
+                        ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.login_rounded, size: 17),
+                    label: const Text('قبول الدعوة والانضمام'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            const Row(
+              children: [
+                Expanded(child: Divider()),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'أو أنشئ مؤسسة جديدة',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF718096)),
+                  ),
+                ),
+                Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
               TextFormField(
                 controller: _organizationName,
                 textInputAction: TextInputAction.next,
@@ -147,8 +308,10 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
                       : const Text('إنشاء المؤسسة والمتابعة'),
                 ),
               ),
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
