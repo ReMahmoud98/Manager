@@ -151,30 +151,31 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          runSpacing: 12,
                           children: [
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'متابعة الدوام',
-                                    style: TextStyle(
-                                      color: AppTheme.ink,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                            const Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'متابعة الدوام',
+                                  style: TextStyle(
+                                    color: AppTheme.ink,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
                                   ),
-                                  SizedBox(height: 5),
-                                  Text(
-                                    'سجلات الحضور والانصراف لهذا اليوم',
-                                    style: TextStyle(
-                                      color: AppTheme.muted,
-                                      fontSize: 12,
-                                    ),
+                                ),
+                                SizedBox(height: 5),
+                                Text(
+                                  'سجلات الحضور والانصراف لهذا اليوم',
+                                  style: TextStyle(
+                                    color: AppTheme.muted,
+                                    fontSize: 12,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                             FilledButton.icon(
                               onPressed: _busy ? null : _checkIn,
