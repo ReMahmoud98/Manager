@@ -821,6 +821,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 TextFormField(
                   controller: _name,
                   autofocus: true,
+                  textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'الاسم الكامل'),
                   validator: (value) =>
