@@ -104,6 +104,7 @@ export const createEmployeeInvite = onCall(
     const targetUser = await findExistingAccount(email);
     const inviteId = invitationDocumentId(email);
     const inviteRef = organizationRef.collection("invitations").doc(inviteId);
+    const auditRef = organizationRef.collection("auditLogs").doc();
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const now = Date.now();
@@ -182,6 +183,12 @@ export const createEmployeeInvite = onCall(
         createdAt: FieldValue.serverTimestamp(),
         expiresAt,
       });
+      transaction.create(auditRef, {
+        action: "employee.invite.created",
+        actorUid: callerUid,
+        invitationId: inviteId,
+        createdAt: FieldValue.serverTimestamp(),
+      });
     });
 
     return {
@@ -230,6 +237,7 @@ export const acceptEmployeeInvite = onCall(
     const memberRef = organizationRef.collection("members").doc(uid);
     const employeeRef = organizationRef.collection("employees").doc();
     const profileRef = db.collection("users").doc(uid);
+    const auditRef = organizationRef.collection("auditLogs").doc();
 
     await db.runTransaction(async (transaction) => {
       const [organization, invitation, membership, profile] =
@@ -350,6 +358,13 @@ export const acceptEmployeeInvite = onCall(
         acceptedAt: FieldValue.serverTimestamp(),
         tokenHash: FieldValue.delete(),
       });
+      transaction.create(auditRef, {
+        action: "employee.invite.accepted",
+        actorUid: uid,
+        employeeId: employeeRef.id,
+        invitationId: inviteId,
+        createdAt: FieldValue.serverTimestamp(),
+      });
     });
 
     return { accepted: true, orgId };
@@ -438,6 +453,7 @@ export const createPayrollRecord = onCall(
     const employeeRef = organizationRef.collection("employees").doc(employeeId);
     const payrollId = payrollRecordId(employeeId, period);
     const payrollRef = organizationRef.collection("payroll").doc(payrollId);
+    const auditRef = organizationRef.collection("auditLogs").doc();
 
     await db.runTransaction(async (transaction) => {
       const [employee, existing] = await Promise.all([
@@ -482,6 +498,15 @@ export const createPayrollRecord = onCall(
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
+      transaction.create(auditRef, {
+        action: "payroll.created",
+        actorUid: callerUid,
+        payrollId,
+        employeeId,
+        period,
+        netCents,
+        createdAt: FieldValue.serverTimestamp(),
+      });
     });
 
     return { payrollId, period, netCents };
@@ -506,11 +531,9 @@ export const markPayrollPaid = onCall(
     );
 
     await requirePayrollManager(orgId, callerUid);
-    const payrollRef = db
-      .collection("organizations")
-      .doc(orgId)
-      .collection("payroll")
-      .doc(payrollId);
+    const organizationRef = db.collection("organizations").doc(orgId);
+    const payrollRef = organizationRef.collection("payroll").doc(payrollId);
+    const auditRef = organizationRef.collection("auditLogs").doc();
 
     await db.runTransaction(async (transaction) => {
       const record = await transaction.get(payrollRef);
@@ -529,6 +552,12 @@ export const markPayrollPaid = onCall(
         paidBy: callerUid,
         paidAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
+      });
+      transaction.create(auditRef, {
+        action: "payroll.marked_paid",
+        actorUid: callerUid,
+        payrollId,
+        createdAt: FieldValue.serverTimestamp(),
       });
     });
 
