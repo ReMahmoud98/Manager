@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../attendance/attendance_repository.dart';
@@ -74,6 +75,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     final categories = byCategory.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    final expenseRows = expenses.map((expense) {
+      final data = expense.data();
+      final rawDate = data['expenseDate'];
+      return _ExpenseReportRow(
+        title: data['title'] as String? ?? 'مصروف',
+        category: data['category'] as String? ?? 'أخرى',
+        amount: (data['amount'] as num?)?.toDouble() ?? 0,
+        date: rawDate is Timestamp ? rawDate.toDate() : null,
+        note: data['note'] as String? ?? '',
+      );
+    }).toList()
+      ..sort((a, b) => (b.date ?? DateTime(1970))
+          .compareTo(a.date ?? DateTime(1970)));
 
     return _ReportData(
       employees: employees.length,
@@ -86,11 +100,58 @@ class _ReportsScreenState extends State<ReportsScreen> {
       monthlyExpenses: monthlyExpenses,
       categoryTotals: categories,
       expenseRecords: expenses.length,
+      expenseRows: expenseRows,
     );
   }
 
   void _refresh() {
     setState(() => _reportFuture = _loadReport());
+  }
+
+  Future<void> _copyReport(_ReportData data) async {
+    final rows = <List<String>>[
+      ['نوع السجل', 'البند', 'التصنيف', 'القيمة (₪)', 'التاريخ', 'ملاحظات'],
+      ['ملخص', 'إجمالي الموظفين', '', data.employees.toString(), '', ''],
+      ['ملخص', 'الموظفون النشطون', '', data.activeEmployees.toString(), '', ''],
+      ['ملخص', 'حضور اليوم', '', data.todayAttendance.toString(), '', ''],
+      ['ملخص', 'الإجازات المعلقة', '', data.pendingLeaves.toString(), '', ''],
+      ['ملخص', 'الإجازات المعتمدة', '', data.approvedLeaves.toString(), '', ''],
+      ['ملخص', 'المشاريع النشطة', '', data.activeProjects.toString(), '', ''],
+      ['ملخص', 'إجمالي المصروفات', '', data.totalExpenses.toStringAsFixed(2), '', ''],
+      ['ملخص', 'مصروفات الشهر', '', data.monthlyExpenses.toStringAsFixed(2), '', ''],
+    ];
+    for (final expense in data.expenseRows) {
+      final date = expense.date;
+      final dateLabel = date == null
+          ? ''
+          : date.year.toString().padLeft(4, '0') + '-' +
+              date.month.toString().padLeft(2, '0') + '-' +
+              date.day.toString().padLeft(2, '0');
+      rows.add([
+        'مصروف',
+        expense.title,
+        expense.category,
+        expense.amount.toStringAsFixed(2),
+        dateLabel,
+        expense.note,
+      ]);
+    }
+
+    String cell(String value) => '"' + value.replaceAll('"', '""') + '"';
+    final csv = '\uFEFF' +
+        rows.map((row) => row.map(cell).join(',')).join('\r\n');
+    try {
+      await Clipboard.setData(ClipboardData(text: csv));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم نسخ التقرير بصيغة CSV.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر نسخ التقرير.')),
+      );
+    }
   }
 
   String _money(double value) => value.toStringAsFixed(2) + ' ₪';
@@ -175,6 +236,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                 ],
                               ),
                             ),
+                            if (narrow)
+                              IconButton(
+                                tooltip: 'نسخ التقرير CSV',
+                                onPressed: () => _copyReport(data),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: AppTheme.ink,
+                                ),
+                                icon: const Icon(Icons.content_copy_rounded),
+                              )
+                            else
+                              OutlinedButton.icon(
+                                onPressed: () => _copyReport(data),
+                                icon: const Icon(Icons.file_download_outlined, size: 17),
+                                label: const Text('تصدير CSV'),
+                              ),
                             IconButton(
                               tooltip: 'تحديث التقرير',
                               onPressed: _refresh,
@@ -285,6 +362,7 @@ class _ReportData {
     required this.monthlyExpenses,
     required this.categoryTotals,
     required this.expenseRecords,
+    required this.expenseRows,
   });
 
   final int employees;
@@ -297,6 +375,23 @@ class _ReportData {
   final double monthlyExpenses;
   final List<MapEntry<String, double>> categoryTotals;
   final int expenseRecords;
+  final List<_ExpenseReportRow> expenseRows;
+}
+
+class _ExpenseReportRow {
+  const _ExpenseReportRow({
+    required this.title,
+    required this.category,
+    required this.amount,
+    required this.date,
+    required this.note,
+  });
+
+  final String title;
+  final String category;
+  final double amount;
+  final DateTime? date;
+  final String note;
 }
 
 class _ReportMetric extends StatelessWidget {
