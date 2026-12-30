@@ -105,22 +105,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الحضور والانصراف'),
-        actions: [
-          if (_busy)
-            const Padding(
-              padding: EdgeInsetsDirectional.only(end: 20),
-              child: Center(
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            ),
-        ],
-      ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: _repository.watchDailyAttendance(widget.orgId, _todayKey),
         builder: (context, snapshot) {
