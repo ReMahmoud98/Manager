@@ -427,6 +427,9 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                             final title =
                                 data['jobTitle'] as String? ?? 'غير محدد';
                             final phone = data['phone'] as String? ?? '';
+                            final email = data['email'] as String? ?? '';
+                            final accountLinked = data['uid'] is String &&
+                                (data['uid'] as String).isNotEmpty;
                             final active = data['active'] == true;
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 10),
@@ -434,6 +437,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 name: name,
                                 jobTitle: title,
                                 phone: phone,
+                                email: email,
+                                accountLinked: accountLinked,
                                 active: active,
                                 canManage: _canManage,
                                 canDelete: _canDelete,
@@ -465,6 +470,8 @@ class _EmployeeCard extends StatelessWidget {
     required this.name,
     required this.jobTitle,
     required this.phone,
+    required this.email,
+    required this.accountLinked,
     required this.active,
     required this.canManage,
     required this.canDelete,
@@ -477,6 +484,8 @@ class _EmployeeCard extends StatelessWidget {
   final String name;
   final String jobTitle;
   final String phone;
+  final String email;
+  final bool accountLinked;
   final bool active;
   final bool canManage;
   final bool canDelete;
@@ -523,9 +532,52 @@ class _EmployeeCard extends StatelessWidget {
                       jobTitle,
                       if (phone.isNotEmpty) phone,
                     ].join('  •  '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.muted,
                       fontSize: 11,
+                    ),
+                  ),
+                  if (email.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(
+                        email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          accountLinked
+                              ? Icons.link_rounded
+                              : Icons.link_off_rounded,
+                          size: 12,
+                          color: accountLinked
+                              ? const Color(0xFF66836F)
+                              : AppTheme.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          accountLinked ? 'حساب مرتبط' : 'سجل بدون حساب',
+                          style: TextStyle(
+                            color: accountLinked
+                                ? const Color(0xFF66836F)
+                                : AppTheme.muted,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
