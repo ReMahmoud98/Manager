@@ -15,6 +15,7 @@ class ManagerApp extends StatelessWidget {
       darkTheme: AppTheme.dark,
       // Keep the restrained light product palette consistent on every platform.
       themeMode: ThemeMode.light,
+      scrollBehavior: const MaterialScrollBehavior().copyWith(scrollbars: true),
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       home: const Directionality(
