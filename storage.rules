@@ -5,16 +5,37 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    function isMember(orgId) {
-      return signedIn()
-        && firestore.exists(/databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid));
+    function memberPath(orgId) {
+      return /databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid);
     }
 
-    match /organizations/{orgId}/employees/{fileName} {
-      allow read: if isMember(orgId);
-      allow write: if isMember(orgId)
-        && request.resource.size < 10 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*|application/pdf');
+    function activeMember(orgId) {
+      return signedIn()
+        && firestore.exists(memberPath(orgId))
+        && firestore.get(memberPath(orgId)).data.status == 'active';
+    }
+
+    function manager(orgId) {
+      return activeMember(orgId)
+        && firestore.get(memberPath(orgId)).data.role in ['owner', 'admin', 'manager'];
+    }
+
+    function validEmployeeAttachment() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
+    }
+
+    match /organizations/{orgId}/employees/{employeeId}/{fileName} {
+      // Active organization members may read approved employee attachments.
+      allow read: if activeMember(orgId);
+
+      // Only organization managers may add or replace small image/PDF files.
+      allow create, update: if manager(orgId) && validEmployeeAttachment();
+
+      // Only managers may remove an attachment.
+      allow delete: if manager(orgId);
     }
 
     match /{allPaths=**} {
