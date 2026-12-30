@@ -90,17 +90,6 @@ export const createEmployeeInvite = onCall(
 
     const organizationRef = db.collection("organizations").doc(orgId);
     const callerMemberRef = organizationRef.collection("members").doc(callerUid);
-    const callerMember = await callerMemberRef.get();
-
-    if (!callerMember.exists || callerMember.get("status") !== "active") {
-      throw new HttpsError("permission-denied", "لا تملك عضوية نشطة في المؤسسة.");
-    }
-
-    const callerRole = callerMember.get("role");
-    if (!["owner", "admin", "manager"].includes(callerRole)) {
-      throw new HttpsError("permission-denied", "لا تملك صلاحية إرسال الدعوات.");
-    }
-
     const targetUser = await findExistingAccount(email);
     const inviteId = invitationDocumentId(email);
     const inviteRef = organizationRef.collection("invitations").doc(inviteId);
@@ -114,6 +103,7 @@ export const createEmployeeInvite = onCall(
       const reads = [
         transaction.get(organizationRef),
         transaction.get(inviteRef),
+        transaction.get(callerMemberRef),
       ];
       if (targetUser) {
         reads.push(
@@ -125,14 +115,22 @@ export const createEmployeeInvite = onCall(
       const snapshots = await Promise.all(reads);
       const organization = snapshots[0];
       const existingInvite = snapshots[1];
+      const callerMember = snapshots[2];
 
       if (!organization.exists) {
         throw new HttpsError("not-found", "المؤسسة غير موجودة.");
       }
+      if (!callerMember.exists || callerMember.get("status") !== "active") {
+        throw new HttpsError("permission-denied", "لا تملك عضوية نشطة في المؤسسة.");
+      }
+      const callerRole = callerMember.get("role");
+      if (!["owner", "admin", "manager"].includes(callerRole)) {
+        throw new HttpsError("permission-denied", "لا تملك صلاحية إرسال الدعوات.");
+      }
 
       if (targetUser) {
-        const existingMembership = snapshots[2];
-        const existingProfile = snapshots[3];
+        const existingMembership = snapshots[3];
+        const existingProfile = snapshots[4];
         if (existingMembership.exists) {
           throw new HttpsError(
             "already-exists",
@@ -392,16 +390,26 @@ export const revokeEmployeeInvite = onCall(
     if (!EMAIL_PATTERN.test(email)) {
       throw new HttpsError("invalid-argument", "صيغة البريد الإلكتروني غير صحيحة.");
     }
-    const callerRole = await requireOrganizationManager(orgId, callerUid);
-
     const organizationRef = db.collection("organizations").doc(orgId);
+    const callerMemberRef = organizationRef.collection("members").doc(callerUid);
     const invitationId = invitationDocumentId(email);
     const invitationRef =
       organizationRef.collection("invitations").doc(invitationId);
     const auditRef = organizationRef.collection("auditLogs").doc();
 
     await db.runTransaction(async (transaction) => {
-      const invitation = await transaction.get(invitationRef);
+      const [invitation, callerMember] = await Promise.all([
+        transaction.get(invitationRef),
+        transaction.get(callerMemberRef),
+      ]);
+      if (
+        !callerMember.exists ||
+        callerMember.get("status") !== "active" ||
+        !["owner", "admin", "manager"].includes(callerMember.get("role"))
+      ) {
+        throw new HttpsError("permission-denied", "لا تملك صلاحية إلغاء الدعوات.");
+      }
+      const callerRole = callerMember.get("role");
       if (!invitation.exists) {
         throw new HttpsError("not-found", "لا توجد دعوة لهذا البريد الإلكتروني.");
       }
@@ -516,20 +524,27 @@ export const createPayrollRecord = onCall(
         ? input.note.trim().slice(0, 500)
         : "";
 
-    await requireOrganizationManager(orgId, callerUid);
-
     const organizationRef = db.collection("organizations").doc(orgId);
+    const callerMemberRef = organizationRef.collection("members").doc(callerUid);
     const employeeRef = organizationRef.collection("employees").doc(employeeId);
     const payrollId = payrollRecordId(employeeId, period);
     const payrollRef = organizationRef.collection("payroll").doc(payrollId);
     const auditRef = organizationRef.collection("auditLogs").doc();
 
     await db.runTransaction(async (transaction) => {
-      const [employee, existing] = await Promise.all([
+      const [employee, existing, callerMember] = await Promise.all([
         transaction.get(employeeRef),
         transaction.get(payrollRef),
+        transaction.get(callerMemberRef),
       ]);
 
+      if (
+        !callerMember.exists ||
+        callerMember.get("status") !== "active" ||
+        !["owner", "admin", "manager"].includes(callerMember.get("role"))
+      ) {
+        throw new HttpsError("permission-denied", "لا تملك صلاحية إدارة الرواتب.");
+      }
       if (!employee.exists) {
         throw new HttpsError("not-found", "سجل الموظف غير موجود.");
       }
@@ -541,6 +556,12 @@ export const createPayrollRecord = onCall(
       }
 
       const employeeData = employee.data() ?? {};
+      if (employeeData.active !== true) {
+        throw new HttpsError(
+          "failed-precondition",
+          "لا يمكن تسجيل راتب لموظف غير نشط.",
+        );
+      }
       const employeeName = requireText(
         employeeData.fullName,
         "اسم الموظف",
@@ -599,13 +620,23 @@ export const markPayrollPaid = onCall(
       128,
     );
 
-    await requireOrganizationManager(orgId, callerUid);
     const organizationRef = db.collection("organizations").doc(orgId);
+    const callerMemberRef = organizationRef.collection("members").doc(callerUid);
     const payrollRef = organizationRef.collection("payroll").doc(payrollId);
     const auditRef = organizationRef.collection("auditLogs").doc();
 
     await db.runTransaction(async (transaction) => {
-      const record = await transaction.get(payrollRef);
+      const [record, callerMember] = await Promise.all([
+        transaction.get(payrollRef),
+        transaction.get(callerMemberRef),
+      ]);
+      if (
+        !callerMember.exists ||
+        callerMember.get("status") !== "active" ||
+        !["owner", "admin", "manager"].includes(callerMember.get("role"))
+      ) {
+        throw new HttpsError("permission-denied", "لا تملك صلاحية صرف الرواتب.");
+      }
       if (!record.exists) {
         throw new HttpsError("not-found", "سجل الراتب غير موجود.");
       }
