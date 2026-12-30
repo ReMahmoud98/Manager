@@ -803,7 +803,7 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
                   ),
                   validator: (value) {
                     final email = value?.trim() ?? '';
-                    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+
+                    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                             .hasMatch(email)
                         ? null
                         : 'أدخل بريدًا إلكترونيًا صحيحًا.';
