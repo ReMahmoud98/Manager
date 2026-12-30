@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../attendance/attendance_repository.dart';
+import '../attendance/attendance_screen.dart';
 import '../employees/employees_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -118,12 +120,37 @@ class DashboardScreen extends StatelessWidget {
                           icon: Icons.groups_rounded,
                           color: Color(0xFF2563EB),
                         ),
-                      const _MetricCard(
-                        title: 'الحضور اليوم',
-                        value: '—',
-                        icon: Icons.fact_check_rounded,
-                        color: Color(0xFF0F9D78),
-                      ),
+                      if (['owner', 'admin', 'manager'].contains(role))
+                        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                          stream: FirebaseFirestore.instance
+                              .collection('organizations')
+                              .doc(orgId)
+                              .collection('attendance')
+                              .where(
+                                'dateKey',
+                                isEqualTo: AttendanceRepository.dateKeyFor(
+                                  DateTime.now(),
+                                ),
+                              )
+                              .snapshots(),
+                          builder: (context, snapshot) => _MetricCard(
+                            title: 'الحضور اليوم',
+                            value: snapshot.hasData
+                                ? snapshot.data!.size.toString()
+                                : snapshot.hasError
+                                    ? '—'
+                                    : '…',
+                            icon: Icons.fact_check_rounded,
+                            color: const Color(0xFF0F9D78),
+                          ),
+                        )
+                      else
+                        const _MetricCard(
+                          title: 'الحضور اليوم',
+                          value: '—',
+                          icon: Icons.fact_check_rounded,
+                          color: Color(0xFF0F9D78),
+                        ),
                       _MetricCard(
                         title: 'الإجازات',
                         value: '—',
@@ -155,11 +182,17 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const _MenuTile(
-                    icon: Icons.schedule_rounded,
-                    title: 'الحضور والانصراف',
-                    subtitle: 'سجلات الدوام والتأخير',
-                  ),
+                  if (['owner', 'admin', 'manager'].contains(role))
+                    _MenuTile(
+                      icon: Icons.schedule_rounded,
+                      title: 'الحضور والانصراف',
+                      subtitle: 'سجلات الدوام والتأخير',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AttendanceScreen(orgId: orgId),
+                        ),
+                      ),
+                    ),
                   const _MenuTile(
                     icon: Icons.account_balance_wallet_outlined,
                     title: 'الرواتب والسلف',
