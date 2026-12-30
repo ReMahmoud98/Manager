@@ -394,6 +394,8 @@ class _AttendanceRecordCard extends StatelessWidget {
                 children: [
                   Text(
                     name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.ink,
                       fontWeight: FontWeight.w700,
