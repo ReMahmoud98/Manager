@@ -368,13 +368,19 @@ class _DesktopSidebar extends StatelessWidget {
               ),
             ),
           ),
-          for (var index = 0; index < destinations.length; index++)
-            _SidebarItem(
-              destination: destinations[index],
-              selected: selectedIndex == index,
-              onTap: () => onSelect(index),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 12),
+              children: [
+                for (var index = 0; index < destinations.length; index++)
+                  _SidebarItem(
+                    destination: destinations[index],
+                    selected: selectedIndex == index,
+                    onTap: () => onSelect(index),
+                  ),
+              ],
             ),
-          const Spacer(),
+          ),
           const Divider(height: 1),
           const Padding(
             padding: EdgeInsets.all(20),
