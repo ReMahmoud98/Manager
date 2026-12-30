@@ -694,11 +694,11 @@ class _PayrollDialogState extends State<_PayrollDialog> {
     return (amount * 100).round();
   }
 
-  String? _validateAmount(String? value, {bool required = false}) {
-    if ((value == null || value.trim().isEmpty) && !required) return null;
+  String? _validateAmount(String? value, {bool isRequired = false}) {
+    if ((value == null || value.trim().isEmpty) && !isRequired) return null;
     final cents = _parseCents(value ?? '');
-    if (cents == null || (required && cents == 0)) {
-      return required
+    if (cents == null || (isRequired && cents == 0)) {
+      return isRequired
           ? 'أدخل مبلغًا أساسيًا أكبر من صفر.'
           : 'أدخل مبلغًا صحيحًا أو صفرًا.';
     }
@@ -770,7 +770,7 @@ class _PayrollDialogState extends State<_PayrollDialog> {
                     labelText: 'الراتب الأساسي (₪)',
                   ),
                   validator: (value) =>
-                      _validateAmount(value, required: true),
+                      _validateAmount(value, isRequired: true),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
