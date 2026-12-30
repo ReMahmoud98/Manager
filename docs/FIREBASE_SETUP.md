@@ -28,9 +28,10 @@
 ## الخدمات
 - Authentication: مزود البريد الإلكتروني وكلمة المرور مفعّل.
 - Cloud Firestore: قاعدة البيانات الافتراضية تم إنشاؤها.
-- Storage: لم تُفعّل خدمة التخزين على المشروع بعد. قواعد storage.rules أصبحت تقصر القراءة على أعضاء المؤسسة النشطين والكتابة على المالك/المسؤول/المدير، وتسمح فقط بصور JPEG/PNG/WebP وPDF حتى 10 MB؛ لا توجد شاشة رفع/إدارة مرفقات حتى الآن.
+- Storage: أضيفت شاشة مرفقات الموظفين مع منتقي ملفات PDF/JPEG/PNG/WebP حتى 10 MB، وبيانات metadata في `employees/{employeeId}/documents`، وملفات في `organizations/{orgId}/employees/{employeeId}/{objectName}`. قراءة الملفات للإدارة وصاحب سجل الموظف، والرفع للإدارة، والحذف للمالك/المسؤول. لم يُفعّل bucket ولم تُنشر القواعد بعد؛ يلزم إنشاء/تفعيل Storage bucket ثم نشر `storage.rules` و`firestore.rules`. رفع Windows المباشر معطّل حتى إضافة جسر الخادم.
 - Cloud Messaging: حزمة الإشعارات موجودة، لكن إعدادها لم يكتمل.
 - Cloud Functions: أضيفت حزمة Flutter وخادم TypeScript في مجلد functions بمنطقة us-central1 وبوقت تشغيل Node.js 22.
+- منتقي الملفات: `file_picker` 8.1.5 مستخدم لاختيار PDF والصور عبر Android وiOS وWeb والكمبيوتر؛ تكامل Storage الفعلي يظل خاضعًا لدعم Firebase لكل منصة.
 
 ## الوظائف المتصلة حاليًا
 - تسجيل الدخول بالبريد الإلكتروني وكلمة المرور واستعادة كلمة المرور.
