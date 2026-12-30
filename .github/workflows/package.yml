@@ -45,13 +45,17 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
+          import re
           for path in Path("android").rglob("*"):
               if path.is_file() and path.suffix in {".gradle", ".kts", ".xml", ".kt", ".java"}:
                   try:
                       text = path.read_text(encoding="utf-8")
                   except UnicodeDecodeError:
                       continue
-                  path.write_text(text.replace("com.example.manager", "com.manager.workforce"), encoding="utf-8")
+                  text = text.replace("com.example.manager", "com.manager.workforce")
+                  text = re.sub(r"minSdk\\s*=\\s*flutter\\.minSdkVersion", "minSdk = 24", text)
+                  text = re.sub(r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 24", text)
+                  path.write_text(text, encoding="utf-8")
           PY
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi
@@ -87,11 +91,16 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
+          import re
           project = Path("ios/Runner.xcodeproj/project.pbxproj")
           if project.exists():
               text = project.read_text(encoding="utf-8")
               text = text.replace("com.example.manager", "com.manager.workforce")
-              text = text.replace("IPHONEOS_DEPLOYMENT_TARGET = 12.0;", "IPHONEOS_DEPLOYMENT_TARGET = 15.0;")
+              text = re.sub(
+                  r"IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;",
+                  "IPHONEOS_DEPLOYMENT_TARGET = 15.0;",
+                  text,
+              )
               project.write_text(text, encoding="utf-8")
           PY
       - run: flutter pub get
