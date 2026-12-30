@@ -109,11 +109,15 @@ class NotificationsDialog extends StatelessWidget {
       );
     }
 
+    final screenSize = MediaQuery.sizeOf(context);
+    final dialogWidth = screenSize.width * 0.9;
+    final dialogHeight = screenSize.height * 0.62;
+
     return AlertDialog(
       title: const Text('الإشعارات'),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width * 0.9,
-        height: MediaQuery.sizeOf(context).height * 0.62,
+        width: dialogWidth > 560 ? 560 : dialogWidth,
+        height: dialogHeight > 560 ? 560 : dialogHeight,
         child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: _notifications
               .where('uid', isEqualTo: user.uid)
