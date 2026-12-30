@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import '../employees/employees_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.orgId});
+  const DashboardScreen({super.key, required this.orgId, required this.role});
 
   final String orgId;
+  final String role;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +141,7 @@ class DashboardScreen extends StatelessWidget {
                     subtitle: 'الملفات والبيانات الوظيفية',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => EmployeesScreen(orgId: orgId),
+                        builder: (_) => EmployeesScreen(orgId: orgId, role: role),
                       ),
                     ),
                   ),
