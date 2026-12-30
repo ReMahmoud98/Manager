@@ -117,6 +117,7 @@ class NotificationsDialog extends StatelessWidget {
         child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: _notifications
               .where('uid', isEqualTo: user.uid)
+              .orderBy('createdAt', descending: true)
               .limit(50)
               .snapshots(),
           builder: (context, snapshot) {
@@ -138,15 +139,6 @@ class NotificationsDialog extends StatelessWidget {
             }
 
             final records = snapshot.data?.docs.toList() ?? [];
-            records.sort((a, b) {
-              final aDate = a.data()['createdAt'];
-              final bDate = b.data()['createdAt'];
-              final aMillis =
-                  aDate is Timestamp ? aDate.millisecondsSinceEpoch : 0;
-              final bMillis =
-                  bDate is Timestamp ? bDate.millisecondsSinceEpoch : 0;
-              return bMillis.compareTo(aMillis);
-            });
 
             if (records.isEmpty) {
               return const Center(
