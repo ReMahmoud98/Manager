@@ -62,6 +62,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         employeeName: selected['name']!,
         dateKey: _todayKey,
         recordedBy: user.uid,
+        employeeUid: selected['uid'],
       );
       _showMessage('تم تسجيل الحضور.');
     } on StateError catch (e) {
@@ -539,10 +540,13 @@ class _AttendanceEmployeeDialogState extends State<_AttendanceEmployeeDialog> {
               : () {
                   final employee = widget.employees
                       .firstWhere((item) => item.id == _selectedId);
+                  final employeeData = employee.data();
                   Navigator.of(context).pop({
                     'id': employee.id,
-                    'name': employee.data()['fullName'] as String? ??
+                    'name': employeeData['fullName'] as String? ??
                         'موظف بدون اسم',
+                    if (employeeData['uid'] is String)
+                      'uid': employeeData['uid'] as String,
                   });
                 },
           child: const Text('تسجيل الحضور'),
