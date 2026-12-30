@@ -8,6 +8,10 @@ import {
   getFirestore,
 } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import {
+  onDocumentCreated,
+  onDocumentUpdated,
+} from "firebase-functions/v2/firestore";
 
 initializeApp();
 
@@ -643,3 +647,178 @@ export const markPayrollPaid = onCall(
     return { payrollId, status: "paid" };
   },
 );
+
+type NotificationInput = {
+  uid: string;
+  type: string;
+  title: string;
+  body: string;
+  entityType: string;
+  entityId: string;
+};
+
+async function writeUserNotification(
+  orgId: string,
+  eventKey: string,
+  notification: NotificationInput,
+): Promise<void> {
+  const notificationId = createHash("sha256")
+    .update([orgId, notification.uid, eventKey].join(":"))
+    .digest("hex");
+  const notificationRef = db
+    .collection("organizations")
+    .doc(orgId)
+    .collection("notifications")
+    .doc(notificationId);
+
+  await db.runTransaction(async (transaction) => {
+    const existing = await transaction.get(notificationRef);
+    if (existing.exists) return;
+
+    transaction.create(notificationRef, {
+      ...notification,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+}
+
+export const notifyManagersOfLeaveRequest = onDocumentCreated(
+  {
+    document: "organizations/{orgId}/leaves/{leaveId}",
+    region: REGION,
+    maxInstances: 20,
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const orgId = event.params.orgId;
+    const leaveId = event.params.leaveId;
+    const employeeName =
+      typeof data.employeeName === "string" ? data.employeeName : "أحد الموظفين";
+
+    const members = await db
+      .collection("organizations")
+      .doc(orgId)
+      .collection("members")
+      .where("status", "==", "active")
+      .get();
+
+    const managers = members.docs.filter(
+      (member) =>
+        member.id !== data.uid &&
+        ["owner", "admin", "manager"].includes(member.get("role")),
+    );
+
+    await Promise.all(
+      managers.map((manager) =>
+        writeUserNotification(orgId, `leave-created:${leaveId}`, {
+          uid: manager.id,
+          type: "leave.request",
+          title: "طلب إجازة جديد",
+          body: `${employeeName} أرسل طلب إجازة للمراجعة.`,
+          entityType: "leave",
+          entityId: leaveId,
+        }),
+      ),
+    );
+  },
+);
+
+export const notifyEmployeeOfLeaveDecision = onDocumentUpdated(
+  {
+    document: "organizations/{orgId}/leaves/{leaveId}",
+    region: REGION,
+    maxInstances: 20,
+  },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+    if (
+      before.status !== "pending" ||
+      !["approved", "rejected"].includes(String(after.status)) ||
+      typeof after.uid !== "string"
+    ) {
+      return;
+    }
+
+    const orgId = event.params.orgId;
+    const leaveId = event.params.leaveId;
+    const approved = after.status === "approved";
+
+    await writeUserNotification(orgId, `leave-decision:${leaveId}`, {
+      uid: after.uid,
+      type: "leave.decision",
+      title: approved ? "تمت الموافقة على الإجازة" : "تم رفض طلب الإجازة",
+      body: approved
+        ? "تم اعتماد طلب الإجازة من إدارة المؤسسة."
+        : "تم رفض طلب الإجازة من إدارة المؤسسة.",
+      entityType: "leave",
+      entityId: leaveId,
+    });
+  },
+);
+
+export const notifyEmployeeOfPayrollRecord = onDocumentCreated(
+  {
+    document: "organizations/{orgId}/payroll/{payrollId}",
+    region: REGION,
+    maxInstances: 20,
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data || typeof data.uid !== "string") return;
+
+    const orgId = event.params.orgId;
+    const payrollId = event.params.payrollId;
+    const period = typeof data.period === "string" ? data.period : "";
+
+    await writeUserNotification(orgId, `payroll-created:${payrollId}`, {
+      uid: data.uid,
+      type: "payroll.created",
+      title: "تم تسجيل راتب جديد",
+      body: period.isEmpty ? "تم تسجيل سجل راتب جديد لحسابك." : `تم تسجيل راتبك عن فترة ${period}.`,
+      entityType: "payroll",
+      entityId: payrollId,
+    });
+  },
+);
+
+export const notifyEmployeeWhenPayrollPaid = onDocumentUpdated(
+  {
+    document: "organizations/{orgId}/payroll/{payrollId}",
+    region: REGION,
+    maxInstances: 20,
+  },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (
+      !before ||
+      !after ||
+      before.status !== "pending" ||
+      after.status !== "paid" ||
+      typeof after.uid !== "string"
+    ) {
+      return;
+    }
+
+    const orgId = event.params.orgId;
+    const payrollId = event.params.payrollId;
+    const period = typeof after.period === "string" ? after.period : "";
+
+    await writeUserNotification(orgId, `payroll-paid:${payrollId}`, {
+      uid: after.uid,
+      type: "payroll.paid",
+      title: "تم توثيق صرف الراتب",
+      body: period.isEmpty
+        ? "تم تحديث حالة سجل راتبك إلى مدفوع."
+        : `تم تحديث حالة راتبك عن فترة ${period} إلى مدفوع.`,
+      entityType: "payroll",
+      entityId: payrollId,
+    });
+  },
+);
+
