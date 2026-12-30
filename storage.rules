@@ -30,11 +30,16 @@ service firebase.storage {
         && firestore.get(memberPath(orgId)).data.role in ['owner', 'admin'];
     }
 
-    function validEmployeeAttachment() {
+    function validEmployeeAttachment(orgId, employeeId) {
+      let employeePath = /databases/(default)/documents/organizations/$(orgId)/employees/$(employeeId);
       return request.resource != null
+        && firestore.exists(employeePath)
         && request.resource.size > 0
         && request.resource.size <= 10 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
+        && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf')
+        && request.resource.metadata.orgId == orgId
+        && request.resource.metadata.employeeId == employeeId
+        && request.resource.metadata.uploadedBy == request.auth.uid;
     }
 
     match /organizations/{orgId}/employees/{employeeId}/{fileName} {
@@ -42,7 +47,7 @@ service firebase.storage {
       allow read: if manager(orgId) || linkedEmployee(orgId, employeeId);
 
       // Only organization managers may add or replace small image/PDF files.
-      allow create, update: if manager(orgId) && validEmployeeAttachment();
+      allow create, update: if manager(orgId) && validEmployeeAttachment(orgId, employeeId);
 
       // Only managers may remove an attachment.
       allow delete: if ownerOrAdmin(orgId)
