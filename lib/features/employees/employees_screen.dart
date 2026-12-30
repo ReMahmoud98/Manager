@@ -874,7 +874,30 @@ class _RevokeEmployeeInviteDialogState
             ),
             validator: (value) {
               final email = value?.trim() ?? '';
-              return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+
+              return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                      .hasMatch(email)
+                  ? null
+                  : 'أدخل بريدًا إلكترونيًا صحيحًا.';
+            },
+            onFieldSubmitted: (_) => _submit(),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('رجوع'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('إبطال الرمز'),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmployeeInviteDialog extends StatefulWidget {
   const _EmployeeInviteDialog();
 
   @override
