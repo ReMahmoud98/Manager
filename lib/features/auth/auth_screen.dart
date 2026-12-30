@@ -115,8 +115,9 @@ class _AuthScreenState extends State<AuthScreen> {
         title: 'مرحباً بك في Manager',
         subtitle: 'سجّل الدخول لمتابعة فريق العمل والعمليات اليومية.',
         footer: 'نظام موحّد لإدارة الموظفين والدوام والعمليات الإدارية.',
-        child: Form(
-          key: _formKey,
+        child: AutofillGroup(
+          child: Form(
+            key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -230,6 +231,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   label: const Text('إنشاء حساب مدير المؤسسة'),
                 ),
             ],
+          ),
           ),
         ),
       ),
