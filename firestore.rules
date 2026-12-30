@@ -34,8 +34,7 @@ service cloud.firestore {
 
     match /organizations/{orgId} {
       // The first owner can resume setup using their UID-based organization ID.
-      allow read: if member(orgId)
-        || (signedIn() && orgId == request.auth.uid);
+      allow read: if member(orgId) || (signedIn() && orgId == request.auth.uid);
       allow create: if signedIn()
         && orgId == request.auth.uid
         && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'createdAt', 'updatedAt'])
@@ -49,10 +48,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /members/{uid} {
-        // During first-run setup, the owner can read only their own membership path.
         // Users may always inspect their own membership path, including after revocation.
-        allow read: if member(orgId)
-          || (signedIn() && uid == request.auth.uid);
+        allow read: if member(orgId) || (signedIn() && uid == request.auth.uid);
         allow create: if (
             signedIn()
             && orgId == request.auth.uid
@@ -84,8 +81,7 @@ service cloud.firestore {
         allow update: if manager(orgId)
           && uid != request.auth.uid
           && uid != get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['displayName', 'status'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'status'])
           && request.resource.data.role == resource.data.role
           && (
             role(orgId) == 'owner'
@@ -105,16 +101,13 @@ service cloud.firestore {
         // Employee directory contains personal contact details; managers only.
         allow read: if manager(orgId);
         allow create: if manager(orgId)
-          && request.resource.data.keys().hasOnly([
-            'fullName', 'phone', 'jobTitle', 'active', 'createdAt', 'updatedAt'
-          ])
+          && request.resource.data.keys().hasOnly(['fullName', 'phone', 'jobTitle', 'active', 'createdAt', 'updatedAt'])
           && request.resource.data.fullName is string
           && request.resource.data.phone is string
           && request.resource.data.jobTitle is string
           && request.resource.data.active is bool;
         allow update: if manager(orgId)
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['fullName', 'phone', 'jobTitle', 'active', 'updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'jobTitle', 'active', 'updatedAt'])
           && request.resource.data.fullName is string
           && request.resource.data.phone is string
           && request.resource.data.jobTitle is string
@@ -126,85 +119,26 @@ service cloud.firestore {
         allow read: if manager(orgId)
           || (member(orgId) && resource.data.uid == request.auth.uid);
         allow create: if manager(orgId)
-          && request.resource.data.keys().hasOnly([
-            'employeeId', 'employeeName', 'dateKey', 'checkInAt',
-            'checkOutAt', 'recordedBy', 'createdAt', 'updatedAt'
-          ])
+          && request.resource.data.keys().hasOnly(['employeeId', 'employeeName', 'dateKey', 'checkInAt', 'checkOutAt', 'recordedBy', 'createdAt', 'updatedAt'])
           && request.resource.data.employeeId is string
           && request.resource.data.employeeName is string
-          && request.resource.data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
-
-      match /leaves/{leaveId} {
-        allow read: if manager(orgId)
-          || (member(orgId) && resource.data.uid == request.auth.uid);
-        allow create: if member(orgId)
-          && (manager(orgId) || request.resource.data.uid == request.auth.uid);
-        allow update: if manager(orgId)
-          || (member(orgId)
-            && resource.data.uid == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['reason', 'updatedAt']));
-        allow delete: if manager(orgId);
-      }
-
-      match /payroll/{recordId} {
-        allow read: if manager(orgId)
-          || (member(orgId) && resource.data.uid == request.auth.uid);
-        // Payroll writes must be performed by trusted server code.
-        allow write: if false;
-      }
-
-      match /advances/{recordId} {
-        allow read: if manager(orgId)
-          || (member(orgId) && resource.data.uid == request.auth.uid);
-        allow create, update: if manager(orgId);
-        allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
-      }
-
-      match /expenses/{expenseId} {
-        allow read: if manager(orgId);
-        allow create: if manager(orgId);
-        allow update, delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
-      }
-
-      match /projects/{projectId} {
-        allow read: if member(orgId);
-        allow create, update: if manager(orgId);
-        allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
-      }
-
-      match /auditLogs/{logId} {
-        allow read: if manager(orgId);
-        allow write: if false;
-      }
-
-      match /notifications/{notificationId} {
-        allow read: if member(orgId)
-          && resource.data.uid == request.auth.uid;
-        allow write: if false;
-      }
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-)
+          && request.resource.data.dateKey is string
+          && request.resource.data.dateKey.size() == 10
           && request.resource.data.checkInAt is timestamp
           && request.resource.data.checkOutAt == null
           && request.resource.data.recordedBy == request.auth.uid;
-        allow update: if manager(orgId)
+        allow update: if (
+            manager(orgId)
             && resource.data.checkOutAt == null
             && request.resource.data.checkOutAt is timestamp
-            && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['checkOutAt', 'updatedAt'])
-          || (member(orgId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt', 'updatedAt'])
+          ) || (
+            member(orgId)
             && resource.data.uid == request.auth.uid
             && resource.data.checkOutAt == null
             && request.resource.data.checkOutAt is timestamp
-            && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['checkOutAt', 'updatedAt']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt', 'updatedAt'])
+          );
         allow delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
       }
 
@@ -216,8 +150,7 @@ service cloud.firestore {
         allow update: if manager(orgId)
           || (member(orgId)
             && resource.data.uid == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['reason', 'updatedAt']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reason', 'updatedAt']));
         allow delete: if manager(orgId);
       }
 
@@ -236,8 +169,7 @@ service cloud.firestore {
       }
 
       match /expenses/{expenseId} {
-        allow read: if manager(orgId);
-        allow create: if manager(orgId);
+        allow read, create: if manager(orgId);
         allow update, delete: if member(orgId) && role(orgId) in ['owner', 'admin'];
       }
 
@@ -253,8 +185,7 @@ service cloud.firestore {
       }
 
       match /notifications/{notificationId} {
-        allow read: if member(orgId)
-          && resource.data.uid == request.auth.uid;
+        allow read: if member(orgId) && resource.data.uid == request.auth.uid;
         allow write: if false;
       }
     }
