@@ -71,5 +71,11 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "chunks",
+      "fieldPath": "payload",
+      "indexes": []
+    }
+  ]
 }
