@@ -185,8 +185,20 @@ service cloud.firestore {
 
       match /attendance/{recordId} {
         allow read: if manager(orgId)
-          || (member(orgId)
-            && (resource == null || resource.data.uid == request.auth.uid));
+          || (member(orgId) && (
+            resource == null
+            || resource.data.uid == request.auth.uid
+            || (
+              role(orgId) == 'employee'
+              && resource.data.employeeId ==
+                get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.employeeId
+              && linkedActiveEmployee(
+                orgId,
+                resource.data.employeeId,
+                request.auth.uid
+              )
+            )
+          ));
         allow create: if (
             manager(orgId)
             && request.resource.data.keys().hasOnly([
@@ -238,7 +250,10 @@ service cloud.firestore {
           ) || (
             member(orgId)
             && role(orgId) == 'employee'
-            && resource.data.uid == request.auth.uid
+            && (
+              resource.data.uid == request.auth.uid
+              || !('uid' in resource.data)
+            )
             && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.employeeId == resource.data.employeeId
             && linkedActiveEmployee(orgId, resource.data.employeeId, request.auth.uid)
             && recordId == resource.data.dateKey + '_' + resource.data.employeeId
