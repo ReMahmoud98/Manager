@@ -50,6 +50,36 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _resetPassword() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error = 'أدخل بريدك الإلكتروني أولاً.');
+      return;
+    }
+    if (!FirebaseBootstrap.isConfigured) {
+      setState(() => _error = 'لم يتم ربط Firebase بعد.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await AuthRepository(FirebaseAuth.instance).sendPasswordReset(email: email);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('إذا كان الحساب موجوداً، ستصلك رسالة لإعادة تعيين كلمة المرور.')),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) setState(() => _error = _messageFor(e.code));
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذر إرسال الطلب حالياً.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   String _messageFor(String code) {
     switch (code) {
       case 'user-not-found':
@@ -139,6 +169,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2))
                           : const Text('تسجيل الدخول'),
                     ),
+                  ),
+                  TextButton(
+                    onPressed: _busy ? null : _resetPassword,
+                    child: const Text('نسيت كلمة المرور؟'),
                   ),
                   const SizedBox(height: 18),
                   const Text(
