@@ -501,13 +501,10 @@ class _TopBar extends StatelessWidget {
                 .doc(orgId)
                 .collection('notifications')
                 .where('uid', isEqualTo: user?.uid ?? '')
-                .limit(50)
+                .where('read', isEqualTo: false)
                 .snapshots(),
             builder: (context, snapshot) {
-              final unread = snapshot.data?.docs
-                      .where((doc) => doc.data()['read'] != true)
-                      .length ??
-                  0;
+              final unread = snapshot.data?.size ?? 0;
               return IconButton(
                 tooltip: unread == 0
                     ? 'الإشعارات'
