@@ -137,7 +137,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ]);
     }
 
-    String cell(String value) => '"' + value.replaceAll('"', '""') + '"';
+    String cell(String value) {
+      final formulaLike = RegExp(r'^\\s*[=+\\-@]').hasMatch(value);
+      final safeValue = formulaLike ? "'" + value : value;
+      return '"' + safeValue.replaceAll('"', '""') + '"';
+    }
     final csv = '\uFEFF' +
         rows.map((row) => row.map(cell).join(',')).join('\r\n');
     try {
