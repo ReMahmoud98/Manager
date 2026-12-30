@@ -36,7 +36,12 @@ class FirebaseBootstrap {
             'لم تُضف إعدادات Firebase لهذه المنصة بعد.';
       }
     } catch (error) {
-      initializationError = error.toString();
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        initializationError =
+            'أضف ملف GoogleService-Info.plist لتطبيق iOS داخل Runner في Xcode.';
+      } else {
+        initializationError = error.toString();
+      }
       _configured = false;
     }
   }
