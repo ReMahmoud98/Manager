@@ -70,7 +70,7 @@ class EmployeeRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (memberRef != null && memberSnapshot!.exists) {
-        transaction.update(memberRef, {
+        transaction.update(memberRef!, {
           'status': active ? 'active' : 'inactive',
         });
       }
