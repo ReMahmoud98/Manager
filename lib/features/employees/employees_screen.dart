@@ -983,6 +983,7 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
                 TextFormField(
                   controller: _name,
                   autofocus: true,
+                  textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'اسم الموظف'),
                   validator: (value) =>
