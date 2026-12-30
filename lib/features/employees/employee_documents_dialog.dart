@@ -387,11 +387,15 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final dialogWidth = screenSize.width * 0.9;
+    final dialogHeight = screenSize.height * 0.55;
+
     return AlertDialog(
       title: Text('مرفقات ${widget.employeeName}'),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width * 0.9,
-        height: MediaQuery.sizeOf(context).height * 0.55,
+        width: dialogWidth > 560 ? 560 : dialogWidth,
+        height: dialogHeight > 480 ? 480 : dialogHeight,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
