@@ -4,16 +4,30 @@ import 'package:flutter/material.dart';
 import 'employee_repository.dart';
 
 class EmployeesScreen extends StatefulWidget {
-  const EmployeesScreen({super.key, required this.orgId});
+  const EmployeesScreen({super.key, required this.orgId, required this.role});
 
   final String orgId;
+  final String role;
 
   @override
   State<EmployeesScreen> createState() => _EmployeesScreenState();
 }
 
 class _EmployeesScreenState extends State<EmployeesScreen> {
-  bool _creating = false;
+  bool _busy = false;
+
+  bool get _canManage =>
+      ['owner', 'admin', 'manager'].contains(widget.role);
+  bool get _canDelete => ['owner', 'admin'].contains(widget.role);
+
+  EmployeeRepository get _repository =>
+      EmployeeRepository(FirebaseFirestore.instance);
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<void> _addEmployee() async {
     final draft = await showDialog<Map<String, String>>(
@@ -22,35 +36,114 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     );
     if (draft == null || !mounted) return;
 
-    setState(() => _creating = true);
+    setState(() => _busy = true);
     try {
-      await EmployeeRepository(FirebaseFirestore.instance).createEmployee(
+      await _repository.createEmployee(
         orgId: widget.orgId,
         fullName: draft['fullName']!,
         phone: draft['phone']!,
         jobTitle: draft['jobTitle']!,
       );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تمت إضافة الموظف بنجاح.')),
-        );
-      }
+      _showMessage('تمت إضافة الموظف بنجاح.');
     } on FirebaseException catch (e) {
-      if (mounted) {
-        final message = e.code == 'permission-denied'
-            ? 'ليس لديك صلاحية إضافة موظفين. تأكد من دورك وقواعد Firestore.'
-            : 'تعذر حفظ الموظف. تحقق من الاتصال وحاول مجدداً.';
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
+      _showMessage(e.code == 'permission-denied'
+          ? 'ليس لديك صلاحية إضافة موظفين. تحقق من دورك وقواعد Firestore.'
+          : 'تعذر حفظ الموظف. تحقق من الاتصال وحاول مجدداً.');
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('حدث خطأ غير متوقع أثناء إضافة الموظف.')),
-        );
-      }
+      _showMessage('حدث خطأ غير متوقع أثناء إضافة الموظف.');
     } finally {
-      if (mounted) setState(() => _creating = false);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _editEmployee(
+    String employeeId,
+    Map<String, dynamic> data,
+  ) async {
+    final draft = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (_) => _EmployeeFormDialog(
+        initial: {
+          'fullName': data['fullName'] as String? ?? '',
+          'phone': data['phone'] as String? ?? '',
+          'jobTitle': data['jobTitle'] as String? ?? '',
+        },
+      ),
+    );
+    if (draft == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await _repository.updateEmployee(
+        orgId: widget.orgId,
+        employeeId: employeeId,
+        fullName: draft['fullName']!,
+        phone: draft['phone']!,
+        jobTitle: draft['jobTitle']!,
+      );
+      _showMessage('تم تحديث بيانات الموظف.');
+    } on FirebaseException catch (e) {
+      _showMessage(e.code == 'permission-denied'
+          ? 'ليس لديك صلاحية تعديل هذا الموظف.'
+          : 'تعذر تحديث الموظف. حاول مجدداً.');
+    } catch (_) {
+      _showMessage('حدث خطأ أثناء تحديث الموظف.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _toggleEmployee(String employeeId, bool active) async {
+    setState(() => _busy = true);
+    try {
+      await _repository.setEmployeeActive(
+        orgId: widget.orgId,
+        employeeId: employeeId,
+        active: !active,
+      );
+      _showMessage(active ? 'تم إيقاف الموظف.' : 'تم تفعيل الموظف.');
+    } on FirebaseException catch (e) {
+      _showMessage(e.code == 'permission-denied'
+          ? 'ليس لديك صلاحية تغيير حالة الموظف.'
+          : 'تعذر تغيير حالة الموظف.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteEmployee(String employeeId, String name) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف الموظف'),
+        content: Text('هل تريد حذف سجل «$name»؟ لا يمكن التراجع عن هذا الإجراء.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await _repository.deleteEmployee(
+        orgId: widget.orgId,
+        employeeId: employeeId,
+      );
+      _showMessage('تم حذف سجل الموظف.');
+    } on FirebaseException catch (e) {
+      _showMessage(e.code == 'permission-denied'
+          ? 'الحذف متاح للمالك ومسؤول المؤسسة فقط.'
+          : 'تعذر حذف الموظف.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -58,14 +151,15 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('إدارة الموظفين')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _creating ? null : _addEmployee,
-        icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('إضافة موظف'),
-      ),
+      floatingActionButton: _canManage
+          ? FloatingActionButton.extended(
+              onPressed: _busy ? null : _addEmployee,
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: const Text('إضافة موظف'),
+            )
+          : null,
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: EmployeeRepository(FirebaseFirestore.instance)
-            .watchEmployees(widget.orgId),
+        stream: _repository.watchEmployees(widget.orgId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -81,7 +175,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           if (employees.isEmpty) {
             return const _EmployeesMessage(
               icon: Icons.groups_2_outlined,
-              message: 'لا يوجد موظفون بعد. اضغط «إضافة موظف» للبدء.',
+              message: 'لا يوجد موظفون بعد.',
             );
           }
 
@@ -90,7 +184,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             itemCount: employees.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
-              final data = employees[index].data();
+              final employee = employees[index];
+              final data = employee.data();
               final name = data['fullName'] as String? ?? 'موظف بدون اسم';
               final jobTitle = data['jobTitle'] as String? ?? 'غير محدد';
               final phone = data['phone'] as String? ?? '';
@@ -99,7 +194,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               return Card(
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.primaryContainer,
                     child: const Icon(Icons.badge_outlined),
                   ),
                   title: Text(
@@ -109,12 +205,44 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                   subtitle: Text([
                     jobTitle,
                     if (phone.isNotEmpty) phone,
+                    active ? 'نشط' : 'متوقف',
                   ].join(' • ')),
-                  trailing: Icon(
-                    active ? Icons.check_circle : Icons.pause_circle,
-                    color: active ? Colors.green : Colors.grey,
-                    semanticLabel: active ? 'نشط' : 'غير نشط',
-                  ),
+                  trailing: _canManage
+                      ? PopupMenuButton<String>(
+                          enabled: !_busy,
+                          onSelected: (action) {
+                            switch (action) {
+                              case 'edit':
+                                _editEmployee(employee.id, data);
+                                break;
+                              case 'toggle':
+                                _toggleEmployee(employee.id, active);
+                                break;
+                              case 'delete':
+                                _deleteEmployee(employee.id, name);
+                                break;
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Text('تعديل البيانات'),
+                            ),
+                            PopupMenuItem(
+                              value: 'toggle',
+                              child: Text(active ? 'إيقاف الموظف' : 'تفعيل الموظف'),
+                            ),
+                            if (_canDelete)
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Text('حذف الموظف'),
+                              ),
+                          ],
+                        )
+                      : Icon(
+                          active ? Icons.check_circle : Icons.pause_circle,
+                          color: active ? Colors.green : Colors.grey,
+                        ),
                 ),
               );
             },
@@ -150,7 +278,9 @@ class _EmployeesMessage extends StatelessWidget {
 }
 
 class _EmployeeFormDialog extends StatefulWidget {
-  const _EmployeeFormDialog();
+  const _EmployeeFormDialog({this.initial});
+
+  final Map<String, String>? initial;
 
   @override
   State<_EmployeeFormDialog> createState() => _EmployeeFormDialogState();
@@ -158,9 +288,17 @@ class _EmployeeFormDialog extends StatefulWidget {
 
 class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
-  final _jobTitle = TextEditingController();
+  late final TextEditingController _name;
+  late final TextEditingController _phone;
+  late final TextEditingController _jobTitle;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.initial?['fullName'] ?? '');
+    _phone = TextEditingController(text: widget.initial?['phone'] ?? '');
+    _jobTitle = TextEditingController(text: widget.initial?['jobTitle'] ?? '');
+  }
 
   @override
   void dispose() {
@@ -181,8 +319,9 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.initial != null;
     return AlertDialog(
-      title: const Text('إضافة موظف'),
+      title: Text(isEditing ? 'تعديل الموظف' : 'إضافة موظف'),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -228,7 +367,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
         ),
         FilledButton(
           onPressed: _submit,
-          child: const Text('حفظ الموظف'),
+          child: Text(isEditing ? 'حفظ التعديلات' : 'حفظ الموظف'),
         ),
       ],
     );
