@@ -279,6 +279,24 @@ export const acceptEmployeeInvite = onCall(
         throw new HttpsError("permission-denied", "رمز الدعوة غير صحيح.");
       }
 
+      const creatorUid = invitationData.createdBy;
+      if (typeof creatorUid !== "string" || creatorUid.length === 0) {
+        throw new HttpsError("failed-precondition", "بيانات منشئ الدعوة غير صالحة.");
+      }
+      const creatorMembership = await transaction.get(
+        organizationRef.collection("members").doc(creatorUid),
+      );
+      if (
+        !creatorMembership.exists ||
+        creatorMembership.get("status") !== "active" ||
+        !["owner", "admin", "manager"].includes(creatorMembership.get("role"))
+      ) {
+        throw new HttpsError(
+          "permission-denied",
+          "لم يعد منشئ الدعوة يملك صلاحية دعوة موظفين.",
+        );
+      }
+
       const fullName = requireText(
         invitationData.fullName,
         "اسم الموظف",
