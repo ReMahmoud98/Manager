@@ -19,6 +19,13 @@ service cloud.firestore {
       return member(orgId) && role(orgId) in ['owner', 'admin', 'manager'];
     }
 
+    function linkedActiveEmployee(orgId, employeeId, employeeUid) {
+      let employeePath = /databases/$(database)/documents/organizations/$(orgId)/employees/$(employeeId);
+      return exists(employeePath)
+        && get(employeePath).data.uid == employeeUid
+        && get(employeePath).data.active == true;
+    }
+
     match /users/{uid} {
       // This document is only an account-routing profile, not an authority source.
       allow read: if signedIn() && request.auth.uid == uid;
@@ -84,6 +91,8 @@ service cloud.firestore {
           && uid != get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'status'])
           && request.resource.data.role == resource.data.role
+          && (!('status' in request.resource.data)
+            || request.resource.data.status in ['active', 'inactive'])
           && (
             role(orgId) == 'owner'
             || (role(orgId) == 'admin' && resource.data.role in ['manager', 'employee'])
@@ -127,15 +136,50 @@ service cloud.firestore {
       match /attendance/{recordId} {
         allow read: if manager(orgId)
           || (member(orgId) && resource.data.uid == request.auth.uid);
-        allow create: if manager(orgId)
-          && request.resource.data.keys().hasOnly(['employeeId', 'employeeName', 'dateKey', 'checkInAt', 'checkOutAt', 'recordedBy', 'createdAt', 'updatedAt'])
-          && request.resource.data.employeeId is string
-          && request.resource.data.employeeName is string
-          && request.resource.data.dateKey is string
-          && request.resource.data.dateKey.size() == 10
-          && request.resource.data.checkInAt is timestamp
-          && request.resource.data.checkOutAt == null
-          && request.resource.data.recordedBy == request.auth.uid;
+        allow create: if (
+            manager(orgId)
+            && request.resource.data.keys().hasOnly([
+              'employeeId', 'employeeName', 'dateKey', 'checkInAt',
+              'checkOutAt', 'recordedBy', 'createdAt', 'updatedAt', 'uid'
+            ])
+            && request.resource.data.employeeId is string
+            && request.resource.data.employeeName is string
+            && request.resource.data.dateKey is string
+            && request.resource.data.dateKey.size() == 10
+            && request.resource.data.checkInAt is timestamp
+            && request.resource.data.checkOutAt == null
+            && request.resource.data.recordedBy == request.auth.uid
+            && recordId == request.resource.data.dateKey + '_' + request.resource.data.employeeId
+            && (
+              !('uid' in request.resource.data)
+              || (
+                request.resource.data.uid is string
+                && linkedActiveEmployee(
+                  orgId,
+                  request.resource.data.employeeId,
+                  request.resource.data.uid
+                )
+              )
+            )
+          ) || (
+            member(orgId)
+            && role(orgId) == 'employee'
+            && request.resource.data.keys().hasOnly([
+              'employeeId', 'employeeName', 'dateKey', 'checkInAt',
+              'checkOutAt', 'recordedBy', 'createdAt', 'updatedAt', 'uid'
+            ])
+            && request.resource.data.employeeId is string
+            && request.resource.data.employeeName is string
+            && request.resource.data.dateKey is string
+            && request.resource.data.dateKey.size() == 10
+            && request.resource.data.uid == request.auth.uid
+            && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.employeeId == request.resource.data.employeeId
+            && linkedActiveEmployee(orgId, request.resource.data.employeeId, request.auth.uid)
+            && request.resource.data.checkInAt is timestamp
+            && request.resource.data.checkOutAt == null
+            && request.resource.data.recordedBy == request.auth.uid
+            && recordId == request.resource.data.dateKey + '_' + request.resource.data.employeeId
+          );
         allow update: if (
             manager(orgId)
             && resource.data.checkOutAt == null
