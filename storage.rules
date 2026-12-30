@@ -45,7 +45,8 @@ service firebase.storage {
       allow create, update: if manager(orgId) && validEmployeeAttachment();
 
       // Only managers may remove an attachment.
-      allow delete: if ownerOrAdmin(orgId);
+      allow delete: if ownerOrAdmin(orgId)
+        || (manager(orgId) && resource.metadata.uploadedBy == request.auth.uid);
     }
 
     match /{allPaths=**} {
