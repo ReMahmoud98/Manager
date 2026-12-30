@@ -697,7 +697,7 @@ class _PayrollDialogState extends State<_PayrollDialog> {
   }
 
   int? _parseCents(String value) {
-    final normalized = value.trim();
+    final normalized = value.trim().replaceAll(',', '.');
     final amount = double.tryParse(normalized);
     if (amount == null ||
         !amount.isFinite ||
