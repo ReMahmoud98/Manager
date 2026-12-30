@@ -62,7 +62,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _error =
-            e is StateError ? e.message : 'حدث خطأ غير متوقع أثناء الإعداد.');
+            e is StateError ? e.message.toString() : 'حدث خطأ غير متوقع أثناء الإعداد.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
