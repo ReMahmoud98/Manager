@@ -84,8 +84,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       _TopBar(
                         title: _destinations[_selectedIndex].label,
                         onSignOut: () async {
-                        await FirebaseAuth.instance.signOut();
-                      }),
+                          await FirebaseAuth.instance.signOut();
+                        },
+                      ),
                       Expanded(
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 180),
