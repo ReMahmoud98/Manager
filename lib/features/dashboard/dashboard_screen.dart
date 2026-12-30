@@ -90,26 +90,34 @@ class DashboardScreen extends StatelessWidget {
                     mainAxisSpacing: 12,
                     childAspectRatio: constraints.maxWidth < 400 ? 1.15 : 1.45,
                     children: [
-                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                        stream: FirebaseFirestore.instance
-                            .collection('organizations')
-                            .doc(orgId)
-                            .collection('employees')
-                            .snapshots(),
-                        builder: (context, snapshot) {
-                          final value = snapshot.hasData
-                              ? snapshot.data!.size.toString()
-                              : snapshot.hasError
-                                  ? '—'
-                                  : '…';
-                          return _MetricCard(
-                            title: 'الموظفون',
-                            value: value,
-                            icon: Icons.groups_rounded,
-                            color: const Color(0xFF2563EB),
-                          );
-                        },
-                      ),
+                      if (['owner', 'admin', 'manager'].contains(role))
+                        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                          stream: FirebaseFirestore.instance
+                              .collection('organizations')
+                              .doc(orgId)
+                              .collection('employees')
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            final value = snapshot.hasData
+                                ? snapshot.data!.size.toString()
+                                : snapshot.hasError
+                                    ? '—'
+                                    : '…';
+                            return _MetricCard(
+                              title: 'الموظفون',
+                              value: value,
+                              icon: Icons.groups_rounded,
+                              color: const Color(0xFF2563EB),
+                            );
+                          },
+                        )
+                      else
+                        const _MetricCard(
+                          title: 'الموظفون',
+                          value: '—',
+                          icon: Icons.groups_rounded,
+                          color: Color(0xFF2563EB),
+                        ),
                       const _MetricCard(
                         title: 'الحضور اليوم',
                         value: '—',
@@ -135,16 +143,18 @@ class DashboardScreen extends StatelessWidget {
                       style:
                           TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
-                  _MenuTile(
-                    icon: Icons.badge_outlined,
-                    title: 'إدارة الموظفين',
-                    subtitle: 'الملفات والبيانات الوظيفية',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => EmployeesScreen(orgId: orgId, role: role),
+                  if (['owner', 'admin', 'manager'].contains(role))
+                    _MenuTile(
+                      icon: Icons.badge_outlined,
+                      title: 'إدارة الموظفين',
+                      subtitle: 'الملفات والبيانات الوظيفية',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              EmployeesScreen(orgId: orgId, role: role),
+                        ),
                       ),
                     ),
-                  ),
                   const _MenuTile(
                     icon: Icons.schedule_rounded,
                     title: 'الحضور والانصراف',
