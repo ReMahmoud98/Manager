@@ -32,6 +32,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       base.collection('leaves').get(),
       base.collection('projects').get(),
       base.collection('expenses').get(),
+      base.collection('payroll').get(),
     ]);
 
     final now = DateTime.now();
@@ -41,6 +42,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final leaves = results[2].docs;
     final projects = results[3].docs;
     final expenses = results[4].docs;
+    final payroll = results[5].docs;
 
     final activeEmployees =
         employees.where((doc) => doc.data()['active'] == true).length;
@@ -53,6 +55,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
         leaves.where((doc) => doc.data()['status'] == 'approved').length;
     final activeProjects =
         projects.where((doc) => doc.data()['status'] == 'active').length;
+    final currentPayroll = payroll.where((record) {
+      final data = record.data();
+      return data['period'] ==
+          now.year.toString().padLeft(4, '0') + '-' +
+              now.month.toString().padLeft(2, '0');
+    }).toList();
+    final payrollNetCents = currentPayroll.fold<int>(
+      0,
+      (sum, record) =>
+          sum + ((record.data()['netCents'] as num?)?.toInt() ?? 0),
+    );
+    final payrollPaid = currentPayroll
+        .where((record) => record.data()['status'] == 'paid')
+        .length;
+    final payrollPending = currentPayroll.length - payrollPaid;
 
     double totalExpenses = 0;
     double monthlyExpenses = 0;
@@ -114,6 +131,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
       expenseRecords: expenses.length,
       expenseRows: expenseRows,
       monthlyExpenseTrend: monthlyExpenseTrend,
+      payrollRecords: currentPayroll.length,
+      payrollNet: payrollNetCents / 100,
+      payrollPaid: payrollPaid,
+      payrollPending: payrollPending,
     );
   }
 
@@ -132,6 +153,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ['ملخص', 'المشاريع النشطة', '', data.activeProjects.toString(), '', ''],
       ['ملخص', 'إجمالي المصروفات', '', data.totalExpenses.toStringAsFixed(2), '', ''],
       ['ملخص', 'مصروفات الشهر', '', data.monthlyExpenses.toStringAsFixed(2), '', ''],
+      ['رواتب', 'صافي رواتب الشهر', '', data.payrollNet.toStringAsFixed(2), '', ''],
+      ['رواتب', 'سجلات معلّقة', '', data.payrollPending.toString(), '', ''],
+      ['رواتب', 'سجلات مدفوعة', '', data.payrollPaid.toString(), '', ''],
+      ['رواتب', 'إجمالي السجلات', '', data.payrollRecords.toString(), '', ''],
     ];
     for (final entry in data.monthlyExpenseTrend) {
       rows.add([
@@ -346,6 +371,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           maxCategory: maxCategory,
                         ),
                         const SizedBox(height: 16),
+                        _PayrollReportPanel(
+                          net: _money(data.payrollNet),
+                          records: data.payrollRecords,
+                          paid: data.payrollPaid,
+                          pending: data.payrollPending,
+                        ),
+                        const SizedBox(height: 16),
                         _MonthlyExpenseTrend(entries: data.monthlyExpenseTrend),
                         const SizedBox(height: 18),
                         const Text(
@@ -393,6 +425,10 @@ class _ReportData {
     required this.expenseRecords,
     required this.expenseRows,
     required this.monthlyExpenseTrend,
+    required this.payrollRecords,
+    required this.payrollNet,
+    required this.payrollPaid,
+    required this.payrollPending,
   });
 
   final int employees;
@@ -407,6 +443,10 @@ class _ReportData {
   final int expenseRecords;
   final List<_ExpenseReportRow> expenseRows;
   final List<MapEntry<DateTime, double>> monthlyExpenseTrend;
+  final int payrollRecords;
+  final double payrollNet;
+  final int payrollPaid;
+  final int payrollPending;
 }
 
 class _ExpenseReportRow {
@@ -582,6 +622,74 @@ class _ExpenseReportPanel extends StatelessWidget {
                 fraction: maxCategory <= 0 ? 0 : entry.value / maxCategory,
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PayrollReportPanel extends StatelessWidget {
+  const _PayrollReportPanel({
+    required this.net,
+    required this.records,
+    required this.paid,
+    required this.pending,
+  });
+
+  final String net;
+  final int records;
+  final int paid;
+  final int pending;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppTheme.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'ملخص الرواتب لهذا الشهر',
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 22,
+            runSpacing: 12,
+            children: [
+              _ExpenseReportValue(label: 'صافي الرواتب', value: net),
+              _ExpenseReportValue(
+                label: 'السجلات المعلّقة',
+                value: pending.toString(),
+              ),
+              _ExpenseReportValue(
+                label: 'السجلات المدفوعة',
+                value: paid.toString(),
+              ),
+              _ExpenseReportValue(
+                label: 'إجمالي السجلات',
+                value: records.toString(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'حالة «مدفوع» تعني توثيقها في النظام، ولا تؤكد تحويل المبلغ خارج التطبيق.',
+            style: TextStyle(
+              color: AppTheme.muted,
+              fontSize: 10,
+              height: 1.5,
+            ),
+          ),
         ],
       ),
     );
