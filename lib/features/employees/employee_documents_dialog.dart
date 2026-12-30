@@ -390,8 +390,8 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
     return AlertDialog(
       title: Text('مرفقات ${widget.employeeName}'),
       content: SizedBox(
-        width: 560,
-        height: 440,
+        width: MediaQuery.sizeOf(context).width * 0.9,
+        height: MediaQuery.sizeOf(context).height * 0.55,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
