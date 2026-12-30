@@ -72,6 +72,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
         .where((record) => record.data()['status'] == 'paid')
         .length;
     final payrollPending = currentPayroll.length - payrollPaid;
+    final payrollRows = currentPayroll.map((record) {
+      final data = record.data();
+      return _PayrollReportRow(
+        employeeName: data['employeeName'] as String? ?? 'موظف',
+        basePayCents: (data['basePayCents'] as num?)?.toInt() ?? 0,
+        bonusCents: (data['bonusCents'] as num?)?.toInt() ?? 0,
+        deductionCents: (data['deductionCents'] as num?)?.toInt() ?? 0,
+        netCents: (data['netCents'] as num?)?.toInt() ?? 0,
+        paid: data['status'] == 'paid',
+      );
+    }).toList()
+      ..sort((a, b) => a.employeeName.compareTo(b.employeeName));
     final recentActivity = auditRecords.map((record) {
       final data = record.data();
       final action = data['action'] as String? ?? '';
@@ -157,6 +169,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       payrollNet: payrollNetCents / 100,
       payrollPaid: payrollPaid,
       payrollPending: payrollPending,
+      payrollRows: payrollRows,
       recentActivity: recentActivity,
     );
   }
@@ -166,6 +179,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _copyReport(_ReportData data) async {
+    final monthLabelForExport = DateTime.now().month.toString().padLeft(2, '0') +
+        '/' +
+        DateTime.now().year.toString();
     final rows = <List<String>>[
       ['نوع السجل', 'البند', 'التصنيف', 'القيمة (₪)', 'التاريخ', 'ملاحظات'],
       ['ملخص', 'إجمالي الموظفين', '', data.employees.toString(), '', ''],
@@ -181,6 +197,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ['رواتب', 'سجلات مدفوعة', '', data.payrollPaid.toString(), '', ''],
       ['رواتب', 'إجمالي السجلات', '', data.payrollRecords.toString(), '', ''],
     ];
+    for (final payroll in data.payrollRows) {
+      final details = 'أساسي: ' + (payroll.basePayCents / 100).toStringAsFixed(2) +
+          '؛ مكافآت: ' + (payroll.bonusCents / 100).toStringAsFixed(2) +
+          '؛ خصومات: ' + (payroll.deductionCents / 100).toStringAsFixed(2);
+      rows.add([
+        'سجل راتب',
+        payroll.employeeName,
+        payroll.paid ? 'مدفوع' : 'معلّق',
+        (payroll.netCents / 100).toStringAsFixed(2),
+        monthLabelForExport,
+        details,
+      ]);
+    }
     for (final activity in data.recentActivity) {
       final date = activity.date;
       final dateLabel = date == null
@@ -470,6 +499,7 @@ class _ReportData {
     required this.payrollNet,
     required this.payrollPaid,
     required this.payrollPending,
+    required this.payrollRows,
     required this.recentActivity,
   });
 
@@ -489,7 +519,26 @@ class _ReportData {
   final double payrollNet;
   final int payrollPaid;
   final int payrollPending;
+  final List<_PayrollReportRow> payrollRows;
   final List<_AuditActivity> recentActivity;
+}
+
+class _PayrollReportRow {
+  const _PayrollReportRow({
+    required this.employeeName,
+    required this.basePayCents,
+    required this.bonusCents,
+    required this.deductionCents,
+    required this.netCents,
+    required this.paid,
+  });
+
+  final String employeeName;
+  final int basePayCents;
+  final int bonusCents;
+  final int deductionCents;
+  final int netCents;
+  final bool paid;
 }
 
 class _AuditActivity {
