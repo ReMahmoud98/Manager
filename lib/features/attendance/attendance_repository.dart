@@ -25,6 +25,7 @@ class AttendanceRepository {
     required String employeeName,
     required String dateKey,
     required String recordedBy,
+    String? employeeUid,
   }) async {
     final recordId = '${dateKey}_${employeeId}';
     final recordRef = _attendance(orgId).doc(recordId);
@@ -41,6 +42,7 @@ class AttendanceRepository {
         'checkInAt': FieldValue.serverTimestamp(),
         'checkOutAt': null,
         'recordedBy': recordedBy,
+        if (employeeUid != null && employeeUid.isNotEmpty) 'uid': employeeUid,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
