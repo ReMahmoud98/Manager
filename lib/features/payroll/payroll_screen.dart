@@ -232,9 +232,11 @@ class _PayrollScreenState extends State<PayrollScreen> {
           return LayoutBuilder(
             builder: (context, constraints) {
               final narrow = constraints.maxWidth < 560;
-              final width =
-                  constraints.maxWidth > 1120 ? 1120.0 : constraints.maxWidth;
               final horizontal = narrow ? 16.0 : 28.0;
+              final availableWidth =
+                  (constraints.maxWidth - horizontal * 2).clamp(0.0, double.infinity);
+              final width =
+                  availableWidth > 1120 ? 1120.0 : availableWidth;
 
               return SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
