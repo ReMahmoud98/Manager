@@ -56,8 +56,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /members/{uid} {
-        // Users may always inspect their own membership path, including after revocation.
-        allow read: if member(orgId) || (signedIn() && uid == request.auth.uid);
+        // Managers can manage the team directory; employees may inspect only themselves.
+        allow read: if manager(orgId) || (signedIn() && uid == request.auth.uid);
         allow create: if (
             signedIn()
             && orgId == request.auth.uid
