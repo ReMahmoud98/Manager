@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/manager_form_layout.dart';
 import 'auth_repository.dart';
 
 class RegistrationScreen extends StatefulWidget {
@@ -50,7 +51,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     } catch (_) {
       if (mounted) {
         setState(() => _error =
-            'تم إنشاء الحساب أو تعذر إكمال الخطوة. ارجع إلى شاشة الدخول وتحقق من حالة الحساب.');
+            'تم إنشاء الحساب أو تعذر إكمال الخطوة. تحقق من حالة الحساب.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -77,96 +78,97 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('إنشاء حساب مدير')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.person_add_alt_1_rounded,
-                      size: 54, color: Color(0xFF2563EB)),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'إنشاء حساب مدير المؤسسة',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 24),
-                  TextFormField(
-                    controller: _name,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'اسم المدير',
-                      prefixIcon: Icon(Icons.person_outline),
-                    ),
-                    validator: (value) => value == null || value.trim().length < 2
+      appBar: AppBar(
+        title: const Text('حساب جديد'),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      ),
+      body: ManagerFormLayout(
+        icon: Icons.person_add_alt_1_outlined,
+        title: 'إنشاء حساب مدير',
+        subtitle:
+            'أنشئ حساب الدخول أولاً، ثم أكمل إعداد بيانات المؤسسة.',
+        footer:
+            'استخدم بريدًا إلكترونيًا يمكنك الوصول إليه لاستلام رسائل الحساب.',
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _name,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
+                decoration: const InputDecoration(
+                  labelText: 'اسم المدير',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+                validator: (value) =>
+                    value == null || value.trim().length < 2
                         ? 'أدخل اسم المدير.'
                         : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'البريد الإلكتروني',
-                      prefixIcon: Icon(Icons.email_outlined),
-                    ),
-                    validator: (value) =>
-                        value == null || !value.trim().contains('@')
-                            ? 'أدخل بريداً إلكترونياً صحيحاً.'
-                            : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _password,
-                    obscureText: _obscure,
-                    decoration: InputDecoration(
-                      labelText: 'كلمة المرور',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        onPressed: () =>
-                            setState(() => _obscure = !_obscure),
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
-                      ),
-                    ),
-                    validator: (value) => value == null || value.length < 6
-                        ? 'استخدم 6 أحرف على الأقل.'
-                        : null,
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 22),
-                  FilledButton(
-                    onPressed: _busy ? null : _register,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: _busy
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('إنشاء الحساب'),
-                    ),
-                  ),
-                ],
               ),
-            ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(
+                  labelText: 'البريد الإلكتروني',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+                validator: (value) =>
+                    value == null || !value.trim().contains('@')
+                        ? 'أدخل بريداً إلكترونياً صحيحاً.'
+                        : null,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _password,
+                obscureText: _obscure,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: 'كلمة المرور',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                validator: (value) => value == null || value.length < 6
+                    ? 'استخدم 6 أحرف على الأقل.'
+                    : null,
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  _error!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 22),
+              FilledButton(
+                onPressed: _busy ? null : _register,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: _busy
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('إنشاء الحساب'),
+                ),
+              ),
+            ],
           ),
         ),
       ),
