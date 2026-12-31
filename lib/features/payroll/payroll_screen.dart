@@ -757,16 +757,22 @@ class _PayrollDialogState extends State<_PayrollDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxContentHeight = (screenSize.height - keyboardInset - 184)
+        .clamp(120.0, 560.0)
+        .toDouble();
+
     return AlertDialog(
       title: Text('تسجيل راتب • ${widget.period}'),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width * 0.88 > 440
-            ? 440
-            : MediaQuery.sizeOf(context).width * 0.88,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
+        width: (screenSize.width * 0.88).clamp(0.0, 440.0).toDouble(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxContentHeight),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
@@ -835,6 +841,7 @@ class _PayrollDialogState extends State<_PayrollDialog> {
                   ),
                 ),
               ],
+              ),
             ),
           ),
         ),
