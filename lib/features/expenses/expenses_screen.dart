@@ -545,9 +545,10 @@ class _ExpenseCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: const TextStyle(
-                color: AppTheme.ink,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
+                  color: AppTheme.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             if (canEditDelete)
