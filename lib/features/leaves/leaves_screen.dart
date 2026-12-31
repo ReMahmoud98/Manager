@@ -626,15 +626,16 @@ class _LeaveRequestDialogState extends State<_LeaveRequestDialog> {
       date.year.toString();
 
   Future<void> _pickDate({required bool start}) async {
+    final today = DateTime.now();
     final selected = await showDatePicker(
       context: context,
-      initialDate: start ? _startDate : _endDate,
-      firstDate: DateTime(
-        DateTime.now().year,
-        DateTime.now().month,
-        DateTime.now().day,
-      ),
-      lastDate: DateTime.now().add(const Duration(days: 730)),
+      initialDate: start
+          ? _startDate
+          : (_endDate.isBefore(_startDate) ? _startDate : _endDate),
+      firstDate: start
+          ? DateTime(today.year, today.month, today.day)
+          : _startDate,
+      lastDate: today.add(const Duration(days: 730)),
       helpText: start ? 'بداية الإجازة' : 'نهاية الإجازة',
     );
     if (selected == null || !mounted) return;
@@ -650,7 +651,12 @@ class _LeaveRequestDialogState extends State<_LeaveRequestDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    if (_endDate.isBefore(_startDate)) return;
+    if (_endDate.isBefore(_startDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تاريخ نهاية الإجازة يجب ألا يسبق تاريخ بدايتها.')),
+      );
+      return;
+    }
     Navigator.of(context).pop(
       _LeaveDraft(
         startDate: _startDate,
