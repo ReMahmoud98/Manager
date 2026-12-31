@@ -771,6 +771,7 @@ class _ProjectDialogState extends State<_ProjectDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _location,
+                  textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'الموقع',
@@ -780,6 +781,7 @@ class _ProjectDialogState extends State<_ProjectDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _description,
+                  textCapitalization: TextCapitalization.sentences,
                   minLines: 2,
                   maxLines: 4,
                   decoration: const InputDecoration(
