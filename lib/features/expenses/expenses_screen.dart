@@ -436,6 +436,8 @@ class _ExpenseTotalCard extends StatelessWidget {
                 const SizedBox(height: 5),
                 Text(
                   total.toStringAsFixed(2) + ' ₪',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppTheme.ink,
                     fontWeight: FontWeight.w800,
