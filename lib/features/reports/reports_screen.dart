@@ -912,6 +912,8 @@ class _RecentActivityPanel extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             activity.detail,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppTheme.muted,
                               fontSize: 10,
@@ -1055,11 +1057,15 @@ class _ExpenseReportValue extends StatelessWidget {
       children: [
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(color: AppTheme.muted, fontSize: 10),
         ),
         const SizedBox(height: 4),
         Text(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: AppTheme.ink,
             fontSize: 17,
@@ -1094,6 +1100,8 @@ class _CategoryExpenseBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppTheme.muted,
                     fontSize: 11,
@@ -1102,6 +1110,8 @@ class _CategoryExpenseBar extends StatelessWidget {
               ),
               Text(
                 amount.toStringAsFixed(2) + ' ₪',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppTheme.ink,
                   fontSize: 11,
