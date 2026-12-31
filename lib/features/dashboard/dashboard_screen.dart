@@ -282,10 +282,12 @@ class _MobileNavigationItem extends StatelessWidget {
       width: 88,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Material(
-          color: selected ? AppTheme.softBlue : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
+        child: Semantics(
+          selected: selected,
+          child: Material(
+            color: selected ? AppTheme.softBlue : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
             child: Padding(
@@ -311,6 +313,7 @@ class _MobileNavigationItem extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
               ),
             ),
           ),
@@ -572,9 +575,9 @@ class _TopBar extends StatelessWidget {
                   children: [
                     const Icon(Icons.notifications_none_rounded, size: 19),
                     if (unread > 0)
-                      Positioned(
+                      PositionedDirectional(
                         top: -6,
-                        right: -7,
+                        end: -7,
                         child: Container(
                           constraints: const BoxConstraints(
                             minWidth: 15,
