@@ -168,16 +168,38 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     }
   }
 
+  String _normalizeSearchText(String value) {
+    const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+    const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+
+    return value
+        .toLowerCase()
+        .replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
+          final digit = match.group(0)!;
+          final arabicIndex = arabicDigits.indexOf(digit);
+          final index = arabicIndex >= 0
+              ? arabicIndex
+              : persianDigits.indexOf(digit);
+          return index.toString();
+        })
+        .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '')
+        .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
   bool _matches(Map<String, dynamic> data) {
     final category = data['category'] as String? ?? 'أخرى';
     if (_categoryFilter != 'all' && category != _categoryFilter) return false;
-    final query = _searchController.text.trim().toLowerCase();
+    final query = _normalizeSearchText(_searchController.text);
     if (query.isEmpty) return true;
     final haystack = [
       data['title'],
       data['category'],
       data['note'],
-    ].whereType<String>().join(' ').toLowerCase();
+    ].whereType<String>().join(' ');
+    final normalizedHaystack = _normalizeSearchText(haystack);
     return haystack.contains(query);
   }
 
