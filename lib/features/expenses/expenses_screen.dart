@@ -368,6 +368,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   Widget _searchField() => TextField(
         controller: _searchController,
+        textInputAction: TextInputAction.search,
         onChanged: (_) => setState(() {}),
         decoration: const InputDecoration(
           hintText: 'ابحث باسم المصروف أو التفاصيل',
@@ -504,6 +505,8 @@ class _ExpenseCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.ink,
                       fontWeight: FontWeight.w700,
@@ -535,9 +538,13 @@ class _ExpenseCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              amount.toStringAsFixed(2) + ' ₪',
-              style: const TextStyle(
+            Flexible(
+              child: Text(
+                amount.toStringAsFixed(2) + ' ₪',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: const TextStyle(
                 color: AppTheme.ink,
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
