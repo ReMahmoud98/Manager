@@ -778,6 +778,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.,٫٬]')),
                   ],
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'المبلغ بالشيكل',
                     prefixIcon: Icon(Icons.payments_outlined),
