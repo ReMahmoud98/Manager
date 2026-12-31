@@ -805,6 +805,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _note,
+                  textCapitalization: TextCapitalization.sentences,
                   minLines: 2,
                   maxLines: 4,
                   decoration: const InputDecoration(
