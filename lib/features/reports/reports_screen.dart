@@ -654,6 +654,8 @@ class _ReportMetric extends StatelessWidget {
                 children: [
                   Text(
                     value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.ink,
                       fontSize: 22,
@@ -663,6 +665,8 @@ class _ReportMetric extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.ink,
                       fontSize: 11,
@@ -671,6 +675,8 @@ class _ReportMetric extends StatelessWidget {
                   ),
                   Text(
                     note,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.muted,
                       fontSize: 10,
