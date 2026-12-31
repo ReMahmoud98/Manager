@@ -792,6 +792,7 @@ class _PayrollDialogState extends State<_PayrollDialog> {
           child: Form(
             key: _formKey,
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
