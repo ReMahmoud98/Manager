@@ -434,20 +434,28 @@ class _PayrollSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: const TextStyle(
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                         color: AppTheme.muted, fontSize: 10)),
                 const SizedBox(height: 4),
                 Text(
                   value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppTheme.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                Text(note,
-                    style: const TextStyle(
+                Text(
+                  note,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                         color: AppTheme.muted, fontSize: 9)),
               ],
             ),
