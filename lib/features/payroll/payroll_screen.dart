@@ -498,6 +498,8 @@ class _PayrollRecordCard extends StatelessWidget {
                   children: [
                     Text(
                       employeeName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppTheme.ink,
                         fontSize: 14,
@@ -544,6 +546,8 @@ class _PayrollRecordCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               note,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppTheme.muted,
                 fontSize: 11,
@@ -589,6 +593,8 @@ class _PayrollValue extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: AppTheme.ink,
             fontSize: strong ? 15 : 12,
