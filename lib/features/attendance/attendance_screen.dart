@@ -426,7 +426,7 @@ class _AttendanceRecordCard extends StatelessWidget {
             const SizedBox(width: 8),
             if (complete)
               const Icon(Icons.check_circle_outline_rounded,
-                  color: Color(0xFF66836F))
+                  color: Color(0xFF52745D))
             else
               OutlinedButton(
                 onPressed: busy ? null : onCheckOut,
