@@ -888,6 +888,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 TextFormField(
                   controller: _jobTitle,
                   textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.jobTitle],
                   textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(labelText: 'المسمى الوظيفي'),
                   validator: (value) =>
@@ -1093,6 +1094,7 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
                 TextFormField(
                   controller: _jobTitle,
                   textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.jobTitle],
                   textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(
                     labelText: 'المسمى الوظيفي',
