@@ -113,11 +113,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const _AttendanceEmptyState(
+            return _AttendanceEmptyState(
               icon: Icons.cloud_off_outlined,
               title: 'تعذر تحميل سجلات الحضور',
               description:
                   'تحقق من الاتصال وصلاحيات Firestore ثم حاول مرة أخرى.',
+              action: TextButton.icon(
+                onPressed: () => setState(() {}),
+                icon: const Icon(Icons.refresh_rounded, size: 17),
+                label: const Text('إعادة المحاولة'),
+              ),
             );
           }
 
@@ -450,11 +455,13 @@ class _AttendanceEmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String description;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -488,6 +495,10 @@ class _AttendanceEmptyState extends StatelessWidget {
               height: 1.5,
             ),
           ),
+          if (action != null) ...[
+            const SizedBox(height: 14),
+            action!,
+          ],
         ],
       ),
     );
