@@ -10,6 +10,12 @@ class ManagerSearchText {
   static final RegExp _alifPattern = RegExp(r'[أإآٱ]');
   static final RegExp _whitespacePattern = RegExp(r'\s+');
 
+  static final RegExp _phoneFormattingPattern =
+      RegExp(r'[\s()+.\-]');
+
+  static String normalizePhone(String value) =>
+      normalize(value).replaceAll(_phoneFormattingPattern, '');
+
   static String normalize(String value) {
     return value
         .toLowerCase()
