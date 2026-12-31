@@ -808,16 +808,23 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxContentHeight = (screenSize.height - keyboardInset - 184)
+        .clamp(120.0, 560.0)
+        .toDouble();
     final isEditing = widget.initial != null;
     return AlertDialog(
       title: Text(isEditing ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width * 0.88 > 420
-            ? 420
-            : MediaQuery.sizeOf(context).width * 0.88,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
+        width: (screenSize.width * 0.88)
+            .clamp(0.0, 420.0)
+            .toDouble(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxContentHeight),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -859,6 +866,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
             ),
           ),
         ),
+      ),
       ),
       actions: [
         TextButton(
@@ -980,15 +988,22 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxContentHeight = (screenSize.height - keyboardInset - 184)
+        .clamp(120.0, 560.0)
+        .toDouble();
     return AlertDialog(
       title: const Text('دعوة موظف للانضمام'),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width * 0.88 > 440
-            ? 440
-            : MediaQuery.sizeOf(context).width * 0.88,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
+        width: (screenSize.width * 0.88)
+            .clamp(0.0, 440.0)
+            .toDouble(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxContentHeight),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1063,6 +1078,7 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
             ),
           ),
         ),
+      ),
       ),
       actions: [
         TextButton(
