@@ -39,6 +39,11 @@ class AuthGate extends StatelessWidget {
                 message:
                     'تعذر تحميل ملف الحساب. تحقق من قواعد Firestore واتصال الإنترنت.',
                 onSignOut: () => FirebaseAuth.instance.signOut(),
+                onRetry: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AuthGate(),
+                  ),
+                ),
               );
             }
             if (!profileSnapshot.hasData || !profileSnapshot.data!.exists) {
@@ -68,6 +73,11 @@ class AuthGate extends StatelessWidget {
                     message:
                         'تعذر التحقق من عضوية المؤسسة. تحقق من قواعد Firestore.',
                     onSignOut: () => FirebaseAuth.instance.signOut(),
+                onRetry: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AuthGate(),
+                  ),
+                ),
                   );
                 }
                 final membership = membershipSnapshot.data?.data();
@@ -76,6 +86,11 @@ class AuthGate extends StatelessWidget {
                     message:
                         'لا توجد عضوية نشطة لهذا الحساب في المؤسسة. تواصل مع مدير المؤسسة.',
                     onSignOut: () => FirebaseAuth.instance.signOut(),
+                onRetry: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AuthGate(),
+                  ),
+                ),
                   );
                 }
                 return DashboardScreen(
@@ -104,10 +119,12 @@ class _AccountErrorScreen extends StatelessWidget {
   const _AccountErrorScreen({
     required this.message,
     required this.onSignOut,
+    required this.onRetry,
   });
 
   final String message;
   final VoidCallback onSignOut;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +142,15 @@ class _AccountErrorScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(message, textAlign: TextAlign.center),
                   const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: onRetry,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('إعادة المحاولة'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
