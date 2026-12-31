@@ -692,9 +692,28 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
     if (selected != null && mounted) setState(() => _date = selected);
   }
 
+  String _normalizeAmount(String value) {
+    const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+    const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+
+    return value
+        .replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
+          final digit = match.group(0)!;
+          final arabicIndex = arabicDigits.indexOf(digit);
+          final index = arabicIndex >= 0
+              ? arabicIndex
+              : persianDigits.indexOf(digit);
+          return index.toString();
+        })
+        .replaceAll('٫', '.')
+        .replaceAll('٬', '')
+        .replaceAll(',', '.')
+        .trim();
+  }
+
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    final amount = double.tryParse(_amount.text.trim().replaceAll(',', '.'));
+    final amount = double.tryParse(_normalizeAmount(_amount.text));
     if (amount == null || amount <= 0) return;
     Navigator.of(context).pop(
       _ExpenseDraft(
@@ -742,7 +761,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.,٫٬]')),
                   ],
                   decoration: const InputDecoration(
                     labelText: 'المبلغ بالشيكل',
@@ -751,7 +770,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                   ),
                   validator: (value) {
                     final amount = double.tryParse(
-                      (value ?? '').trim().replaceAll(',', '.'),
+                      _normalizeAmount(value ?? ''),
                     );
                     return amount == null || amount <= 0
                         ? 'أدخل مبلغًا صحيحًا أكبر من صفر.'
