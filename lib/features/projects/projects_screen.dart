@@ -400,9 +400,16 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         controller: _searchController,
         textInputAction: TextInputAction.search,
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           hintText: 'ابحث باسم المشروع أو الموقع',
-          prefixIcon: Icon(Icons.search_rounded),
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: _searchController.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'مسح البحث',
+                  onPressed: () => setState(_searchController.clear),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                ),
           isDense: true,
         ),
       );
