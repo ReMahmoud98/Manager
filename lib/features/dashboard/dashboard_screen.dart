@@ -1153,12 +1153,17 @@ class _MetricSurface extends StatelessWidget {
                 child: Icon(icon, color: AppTheme.primary, size: 20),
               ),
               const Spacer(),
-              Text(
-                value,
-                style: const TextStyle(
-                  color: AppTheme.ink,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    color: AppTheme.ink,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
