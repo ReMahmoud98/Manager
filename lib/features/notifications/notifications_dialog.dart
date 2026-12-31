@@ -246,6 +246,8 @@ class NotificationsDialog extends StatelessWidget {
                             children: [
                               Text(
                                 data['body'] as String? ?? '',
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: AppTheme.muted,
                                   fontSize: 10,
