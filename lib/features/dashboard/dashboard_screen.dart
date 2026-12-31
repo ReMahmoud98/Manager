@@ -186,7 +186,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-class _MobileNavigationBar extends StatelessWidget {
+class _MobileNavigationBar extends StatefulWidget {
   const _MobileNavigationBar({
     required this.destinations,
     required this.selectedIndex,
@@ -196,6 +196,41 @@ class _MobileNavigationBar extends StatelessWidget {
   final List<_Destination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelect;
+
+  @override
+  State<_MobileNavigationBar> createState() => _MobileNavigationBarState();
+}
+
+class _MobileNavigationBarState extends State<_MobileNavigationBar> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void didUpdateWidget(covariant _MobileNavigationBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        final position = _scrollController.position;
+        const itemWidth = 88.0;
+        final centeredOffset = (widget.selectedIndex * itemWidth +
+                itemWidth / 2 -
+                position.viewportDimension / 2)
+            .clamp(0.0, position.maxScrollExtent)
+            .toDouble();
+        _scrollController.animateTo(
+          centeredOffset,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -208,15 +243,16 @@ class _MobileNavigationBar extends StatelessWidget {
           border: Border(top: BorderSide(color: AppTheme.line)),
         ),
         child: SingleChildScrollView(
+          controller: _scrollController,
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           child: Row(
             children: [
-              for (var index = 0; index < destinations.length; index++)
+              for (var index = 0; index < widget.destinations.length; index++)
                 _MobileNavigationItem(
-                  destination: destinations[index],
-                  selected: selectedIndex == index,
-                  onTap: () => onSelect(index),
+                  destination: widget.destinations[index],
+                  selected: widget.selectedIndex == index,
+                  onTap: () => widget.onSelect(index),
                 ),
             ],
           ),
@@ -829,57 +865,76 @@ class _WelcomePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF0F5),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDCE4EB)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  canManage ? 'مرحبًا بك في Manager' : 'مرحبًا بك',
-                  style: const TextStyle(
-                    color: AppTheme.ink,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  canManage
-                      ? 'كل ما تحتاجه لمتابعة فريق العمل في مساحة واحدة.'
-                      : 'يمكنك متابعة معلومات العمل والمهام المرتبطة بحسابك.',
-                  style: const TextStyle(
-                    color: Color(0xFF627286),
-                    height: 1.5,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 440;
+        final introduction = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              canManage ? 'مرحبًا بك في Manager' : 'مرحبًا بك',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppTheme.ink,
+                fontSize: 23,
+                fontWeight: FontWeight.w800,
+              ),
             ),
+            const SizedBox(height: 8),
+            Text(
+              canManage
+                  ? 'كل ما تحتاجه لمتابعة فريق العمل في مساحة واحدة.'
+                  : 'يمكنك متابعة معلومات العمل والمهام المرتبطة بحسابك.',
+              maxLines: compact ? 3 : 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF627286),
+                height: 1.5,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        );
+        final symbol = Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(17),
           ),
-          const SizedBox(width: 18),
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.78),
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child: const Icon(
-              Icons.dashboard_customize_outlined,
-              color: AppTheme.primary,
-              size: 29,
-            ),
+          child: const Icon(
+            Icons.dashboard_customize_outlined,
+            color: AppTheme.primary,
+            size: 29,
           ),
-        ],
-      ),
+        );
+
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEAF0F5),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFDCE4EB)),
+          ),
+          child: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    symbol,
+                    const SizedBox(height: 16),
+                    introduction,
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: introduction),
+                    const SizedBox(width: 18),
+                    symbol,
+                  ],
+                ),
+        );
+      },
     );
   }
 }
@@ -1233,6 +1288,8 @@ class _QuickActionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppTheme.ink,
                         fontWeight: FontWeight.w700,
@@ -1242,6 +1299,8 @@ class _QuickActionCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppTheme.muted,
                         fontSize: 11,
