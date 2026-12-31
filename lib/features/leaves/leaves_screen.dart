@@ -358,6 +358,8 @@ class _LeaveSummaryCard extends StatelessWidget {
                 children: [
                   Text(
                     value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.ink,
                       fontSize: 21,
@@ -367,6 +369,8 @@ class _LeaveSummaryCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.muted,
                       fontSize: 10,
