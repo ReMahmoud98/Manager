@@ -722,7 +722,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     final amount = double.tryParse(_normalizeAmount(_amount.text));
-    if (amount == null || amount <= 0) return;
+    if (amount == null || !amount.isFinite || amount <= 0) return;
     Navigator.of(context).pop(
       _ExpenseDraft(
         title: _title.text.trim(),
@@ -789,7 +789,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                     final amount = double.tryParse(
                       _normalizeAmount(value ?? ''),
                     );
-                    return amount == null || amount <= 0
+                    return amount == null || !amount.isFinite || amount <= 0
                         ? 'أدخل مبلغًا صحيحًا أكبر من صفر.'
                         : null;
                   },
