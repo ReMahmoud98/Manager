@@ -663,7 +663,7 @@ class _EmployeeCard extends StatelessWidget {
                               : Icons.link_off_rounded,
                           size: 12,
                           color: accountLinked
-                              ? const Color(0xFF66836F)
+                              ? const Color(0xFF52745D)
                               : AppTheme.muted,
                         ),
                         const SizedBox(width: 4),
@@ -671,7 +671,7 @@ class _EmployeeCard extends StatelessWidget {
                           accountLinked ? 'حساب مرتبط' : 'سجل بدون حساب',
                           style: TextStyle(
                             color: accountLinked
-                                ? const Color(0xFF66836F)
+                                ? const Color(0xFF52745D)
                                 : AppTheme.muted,
                             fontSize: 9,
                             fontWeight: FontWeight.w600,
