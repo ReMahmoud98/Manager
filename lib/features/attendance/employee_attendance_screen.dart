@@ -290,15 +290,39 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen> {
                                     FilledButton.icon(
                                       onPressed:
                                           _busy ? null : () => _checkIn(link),
-                                      icon: const Icon(Icons.login_rounded),
-                                      label: const Text('تسجيل حضوري'),
+                                      icon: _busy
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(Icons.login_rounded),
+                                      label: Text(
+                                        _busy
+                                            ? 'جارٍ تسجيل الحضور...'
+                                            : 'تسجيل حضوري',
+                                      ),
                                     )
                                   else if (!checkedOut)
                                     FilledButton.icon(
                                       onPressed:
                                           _busy ? null : () => _checkOut(link),
-                                      icon: const Icon(Icons.logout_rounded),
-                                      label: const Text('تسجيل الانصراف'),
+                                      icon: _busy
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(Icons.logout_rounded),
+                                      label: Text(
+                                        _busy
+                                            ? 'جارٍ تسجيل الانصراف...'
+                                            : 'تسجيل الانصراف',
+                                      ),
                                     )
                                   else
                                     const Row(
