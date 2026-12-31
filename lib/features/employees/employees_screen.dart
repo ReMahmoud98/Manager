@@ -832,6 +832,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                   controller: _name,
                   autofocus: true,
                   textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'الاسم الكامل'),
                   validator: (value) =>
@@ -1011,6 +1012,7 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
                   controller: _name,
                   autofocus: true,
                   textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'اسم الموظف'),
                   validator: (value) =>
