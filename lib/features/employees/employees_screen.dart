@@ -328,11 +328,16 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const _EmployeesEmptyState(
+            return _EmployeesEmptyState(
               icon: Icons.cloud_off_outlined,
               title: 'تعذر تحميل قائمة الموظفين',
               description:
                   'تحقق من اتصال الإنترنت وصلاحيات Firestore ثم حاول مرة أخرى.',
+              action: TextButton.icon(
+                onPressed: () => setState(() {}),
+                icon: const Icon(Icons.refresh_rounded, size: 17),
+                label: const Text('إعادة المحاولة'),
+              ),
             );
           }
 
@@ -722,11 +727,13 @@ class _EmployeesEmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String description;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -760,6 +767,10 @@ class _EmployeesEmptyState extends StatelessWidget {
               height: 1.5,
             ),
           ),
+          if (action != null) ...[
+            const SizedBox(height: 14),
+            action!,
+          ],
         ],
       ),
     );
