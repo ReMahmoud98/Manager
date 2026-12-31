@@ -176,9 +176,10 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
             'أدخل بيانات المؤسسة لإنشاء مساحة العمل وربط حسابك بصفة المالك.',
         footer:
             'يمكنك إضافة الموظفين وإدارة بقية التفاصيل بعد إكمال هذه الخطوة.',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -325,7 +326,8 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
                 ],
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );
