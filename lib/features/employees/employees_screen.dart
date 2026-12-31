@@ -847,7 +847,8 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
     final isEditing = widget.initial != null;
     return AlertDialog(
       title: Text(isEditing ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'),
-      content: SizedBox(
+      content: AutofillGroup(
+        child: SizedBox(
         width: (screenSize.width * 0.88)
             .clamp(0.0, 420.0)
             .toDouble(),
@@ -900,6 +901,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           ),
         ),
       ),
+        ),
       ),
       actions: [
         TextButton(
@@ -1028,7 +1030,8 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
         .toDouble();
     return AlertDialog(
       title: const Text('دعوة موظف للانضمام'),
-      content: SizedBox(
+      content: AutofillGroup(
+        child: SizedBox(
         width: (screenSize.width * 0.88)
             .clamp(0.0, 440.0)
             .toDouble(),
@@ -1114,6 +1117,7 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
           ),
         ),
       ),
+        ),
       ),
       actions: [
         TextButton(
