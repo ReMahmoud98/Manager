@@ -304,18 +304,40 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     }
   }
 
+  String _normalizeSearchText(String value) {
+    const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+    const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+
+    return value
+        .toLowerCase()
+        .replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
+          final digit = match.group(0)!;
+          final arabicIndex = arabicDigits.indexOf(digit);
+          final index = arabicIndex >= 0
+              ? arabicIndex
+              : persianDigits.indexOf(digit);
+          return index.toString();
+        })
+        .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '')
+        .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
   bool _matches(Map<String, dynamic> data) {
     final active = data['active'] == true;
     if (_statusFilter == 'active' && !active) return false;
     if (_statusFilter == 'inactive' && active) return false;
-    final query = _searchController.text.trim().toLowerCase();
+    final query = _normalizeSearchText(_searchController.text);
     if (query.isEmpty) return true;
     final haystack = [
       data['fullName'],
       data['phone'],
       data['jobTitle'],
-    ].whereType<String>().join(' ').toLowerCase();
-    return haystack.contains(query);
+    ].whereType<String>().join(' ');
+    final normalizedHaystack = _normalizeSearchText(haystack);
+    return normalizedHaystack.contains(query);
   }
 
   @override
