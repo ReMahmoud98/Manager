@@ -454,11 +454,25 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (snapshot.hasError) {
-                    return const Center(
-                      child: Text(
-                        'تعذر تحميل قائمة المرفقات. تحقق من قواعد Firestore.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppTheme.muted, fontSize: 11),
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'تعذر تحميل قائمة المرفقات. تحقق من قواعد Firestore.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppTheme.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton.icon(
+                            onPressed: () => setState(() {}),
+                            icon: const Icon(Icons.refresh_rounded, size: 17),
+                            label: const Text('إعادة المحاولة'),
+                          ),
+                        ],
                       ),
                     );
                   }
