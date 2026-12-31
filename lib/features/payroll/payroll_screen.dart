@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_theme.dart';
 
@@ -814,6 +815,12 @@ class _PayrollDialogState extends State<_PayrollDialog> {
                   controller: _base,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'[0-9٠-٩۰-۹.,٫٬]'),
+                    ),
+                  ],
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'الراتب الأساسي (₪)',
                     hintText: 'مثال: 1250.50',
@@ -826,6 +833,12 @@ class _PayrollDialogState extends State<_PayrollDialog> {
                   controller: _bonus,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'[0-9٠-٩۰-۹.,٫٬]'),
+                    ),
+                  ],
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'المكافآت (₪)',
                   ),
@@ -836,6 +849,12 @@ class _PayrollDialogState extends State<_PayrollDialog> {
                   controller: _deduction,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'[0-9٠-٩۰-۹.,٫٬]'),
+                    ),
+                  ],
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'الخصومات (₪)',
                   ),
@@ -844,6 +863,8 @@ class _PayrollDialogState extends State<_PayrollDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _note,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
                   maxLines: 2,
                   maxLength: 500,
                   decoration: const InputDecoration(
