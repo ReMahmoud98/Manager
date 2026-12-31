@@ -477,6 +477,8 @@ class _LeaveRequestCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 reason,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppTheme.muted,
                   fontSize: 12,
