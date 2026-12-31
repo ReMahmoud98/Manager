@@ -431,6 +431,8 @@ class _LeaveRequestCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     employeeName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.ink,
                       fontSize: 13,
