@@ -371,6 +371,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   Widget _searchField() => TextField(
         controller: _searchController,
+        textInputAction: TextInputAction.search,
         onChanged: (_) => setState(() {}),
         decoration: const InputDecoration(
           hintText: 'ابحث باسم المشروع أو الموقع',
@@ -531,6 +532,8 @@ class _ProjectCard extends StatelessWidget {
                 children: [
                   Text(
                     name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.ink,
                       fontSize: 13,
@@ -541,6 +544,8 @@ class _ProjectCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       location,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppTheme.muted,
                         fontSize: 11,
