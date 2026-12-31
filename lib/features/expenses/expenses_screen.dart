@@ -200,7 +200,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       data['note'],
     ].whereType<String>().join(' ');
     final normalizedHaystack = _normalizeSearchText(haystack);
-    return haystack.contains(query);
+    return normalizedHaystack.contains(query);
   }
 
   String _dateLabel(dynamic value) {
