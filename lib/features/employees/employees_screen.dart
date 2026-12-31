@@ -451,9 +451,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                           ],
                         ),
                         const SizedBox(height: 20),
-                        Row(
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
                           children: [
-                            Expanded(
+                            SizedBox(
+                              width: constraints.maxWidth < 520
+                                  ? constraints.maxWidth
+                                  : constraints.maxWidth - 158,
                               child: TextField(
                                 controller: _searchController,
                                 textInputAction: TextInputAction.search,
@@ -477,9 +482,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
                             SizedBox(
-                              width: constraints.maxWidth < 420 ? 112 : 148,
+                              width: constraints.maxWidth < 520
+                                  ? constraints.maxWidth
+                                  : 148,
                               child: DropdownButtonFormField<String>(
                                 value: _statusFilter,
                                 isExpanded: true,
