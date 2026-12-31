@@ -429,6 +429,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                             Expanded(
                               child: TextField(
                                 controller: _searchController,
+                                textInputAction: TextInputAction.search,
                                 onChanged: (_) => setState(() {}),
                                 decoration: const InputDecoration(
                                   hintText: 'ابحث بالاسم أو الهاتف أو الوظيفة',
@@ -586,6 +587,8 @@ class _EmployeeCard extends StatelessWidget {
                 children: [
                   Text(
                     name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppTheme.ink,
                       fontWeight: FontWeight.w700,
