@@ -398,7 +398,11 @@ class _EmployeeDocumentsDialogState extends State<EmployeeDocumentsDialog> {
         (screenSize.height * 0.55).clamp(120.0, availableHeight).toDouble();
 
     return AlertDialog(
-      title: Text('مرفقات ${widget.employeeName}'),
+      title: Text(
+        'مرفقات ${widget.employeeName}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
       content: SizedBox(
         width: dialogWidth,
         height: dialogHeight,
