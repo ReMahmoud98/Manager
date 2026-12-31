@@ -317,7 +317,12 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       data['jobTitle'],
     ].whereType<String>().join(' ');
     final normalizedHaystack = ManagerSearchText.normalize(haystack);
-    return normalizedHaystack.contains(query);
+    final phone = ManagerSearchText.normalizePhone(
+      data['phone'] as String? ?? '',
+    );
+    final compactQuery = ManagerSearchText.normalizePhone(query);
+    return normalizedHaystack.contains(query) ||
+        (compactQuery.isNotEmpty && phone.contains(compactQuery));
   }
 
   @override
