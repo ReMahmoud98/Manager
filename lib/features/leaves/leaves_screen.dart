@@ -670,15 +670,22 @@ class _LeaveRequestDialogState extends State<_LeaveRequestDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxContentHeight = (screenSize.height - keyboardInset - 184)
+        .clamp(120.0, 560.0)
+        .toDouble();
     return AlertDialog(
       title: const Text('طلب إجازة جديد'),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width * 0.88 > 420
-            ? 420
-            : MediaQuery.sizeOf(context).width * 0.88,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
+        width: (screenSize.width * 0.88)
+            .clamp(0.0, 420.0)
+            .toDouble(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxContentHeight),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -713,6 +720,7 @@ class _LeaveRequestDialogState extends State<_LeaveRequestDialog> {
             ),
           ),
         ),
+      ),
       ),
       actions: [
         TextButton(
