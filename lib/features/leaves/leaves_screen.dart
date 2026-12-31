@@ -419,10 +419,10 @@ class _LeaveRequestCard extends StatelessWidget {
             ? 'مرفوض'
             : 'قيد المراجعة';
     final foreground = approved
-        ? const Color(0xFF58745F)
+        ? const Color(0xFF52745D)
         : rejected
-            ? const Color(0xFF936969)
-            : const Color(0xFF867552);
+            ? const Color(0xFF805050)
+            : const Color(0xFF6F5C3E);
     final background = approved
         ? AppTheme.softGreen
         : rejected
