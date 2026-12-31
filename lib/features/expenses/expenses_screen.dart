@@ -209,11 +209,16 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const _ExpensesEmptyState(
+            return _ExpensesEmptyState(
               icon: Icons.cloud_off_outlined,
               title: 'تعذر تحميل المصروفات',
               description:
                   'تحقق من الاتصال وقواعد Firestore ثم حاول مرة أخرى.',
+              action: TextButton.icon(
+                onPressed: () => setState(() {}),
+                icon: const Icon(Icons.refresh_rounded, size: 17),
+                label: const Text('إعادة المحاولة'),
+              ),
             );
           }
 
@@ -578,11 +583,13 @@ class _ExpensesEmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String description;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -615,6 +622,10 @@ class _ExpensesEmptyState extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
+          if (action != null) ...[
+            const SizedBox(height: 14),
+            action!,
+          ],
         ],
       ),
     );
