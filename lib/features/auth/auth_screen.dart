@@ -29,8 +29,6 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  static final RegExp _emailPattern =
-      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+
     if (!_formKey.currentState!.validate()) return;
     if (!FirebaseBootstrap.isConfigured) {
       setState(() => _error = FirebaseBootstrap.initializationError != null
@@ -58,7 +56,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _resetPassword() async {
     final email = _email.text.trim();
-    if (!_isValidEmail(email)) {
+    if (email.isEmpty || !email.contains('@')) {
       setState(() => _error = 'أدخل بريدك الإلكتروني أولاً.');
       return;
     }
@@ -135,7 +133,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   prefixIcon: Icon(Icons.mail_outline_rounded),
                 ),
                 validator: (value) =>
-                    value == null || !_isValidEmail(value)
+                    value == null || !value.trim().contains('@')
                         ? 'أدخل بريداً إلكترونياً صحيحاً.'
                         : null,
               ),
@@ -354,7 +352,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   prefixIcon: Icon(Icons.mail_outline_rounded),
                 ),
                 validator: (value) =>
-                    value == null || !_isValidEmail(value)
+                    value == null || !value.trim().contains('@')
                         ? 'أدخل بريداً إلكترونياً صحيحاً.'
                         : null,
               ),
