@@ -204,6 +204,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _inviteCode,
+                    autofillHints: const [AutofillHints.oneTimeCode],
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.left,
                     minLines: 1,
@@ -269,6 +270,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
               TextFormField(
                 controller: _organizationName,
                 textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.organizationName],
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'اسم المؤسسة',
@@ -283,6 +285,7 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
               TextFormField(
                 controller: _displayName,
                 textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
                 textInputAction: TextInputAction.done,
                 decoration: const InputDecoration(
                   labelText: 'اسم المدير',
