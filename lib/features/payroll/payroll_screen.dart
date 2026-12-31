@@ -207,6 +207,11 @@ class _PayrollScreenState extends State<PayrollScreen> {
               title: 'تعذر تحميل سجلات الرواتب',
               description:
                   'تحقق من صلاحيات Firestore ونشر قواعد القراءة ثم حاول مرة أخرى.',
+              action: TextButton.icon(
+                onPressed: () => setState(() {}),
+                icon: const Icon(Icons.refresh_rounded, size: 17),
+                label: const Text('إعادة المحاولة'),
+              ),
             );
           }
 
@@ -610,10 +615,12 @@ class _PayrollMessage extends StatelessWidget {
   const _PayrollMessage({
     required this.title,
     required this.description,
+    this.action,
   });
 
   final String title;
   final String description;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -648,6 +655,10 @@ class _PayrollMessage extends StatelessWidget {
               height: 1.5,
             ),
           ),
+          if (action != null) ...[
+            const SizedBox(height: 14),
+            action!,
+          ],
         ],
       ),
     );
