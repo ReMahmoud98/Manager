@@ -315,6 +315,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       data['fullName'],
       data['phone'],
       data['jobTitle'],
+      data['email'],
     ].whereType<String>().join(' ');
     final normalizedHaystack = ManagerSearchText.normalize(haystack);
     final phone = ManagerSearchText.normalizePhone(
@@ -449,7 +450,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 textInputAction: TextInputAction.search,
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
-                                  hintText: 'ابحث بالاسم أو الهاتف أو الوظيفة',
+                                  hintText: 'ابحث بالاسم أو الهاتف أو الوظيفة أو البريد',
                                   prefixIcon: const Icon(Icons.search_rounded),
                                   suffixIcon: _searchController.text.isEmpty
                                       ? null
