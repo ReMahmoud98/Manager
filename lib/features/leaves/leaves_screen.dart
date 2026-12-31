@@ -689,6 +689,7 @@ class _LeaveRequestDialogState extends State<_LeaveRequestDialog> {
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _reason,
+                  textCapitalization: TextCapitalization.sentences,
                   minLines: 2,
                   maxLines: 4,
                   decoration: const InputDecoration(
