@@ -66,7 +66,7 @@ class AppTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         labelStyle: const TextStyle(color: muted),
-        hintStyle: const TextStyle(color: Color(0xFF9AA4B1)),
+        hintStyle: const TextStyle(color: Color(0xFF657386)),
         prefixIconColor: muted,
         suffixIconColor: muted,
         border: OutlineInputBorder(
@@ -216,7 +216,7 @@ class AppTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         labelStyle: const TextStyle(color: darkMuted),
-        hintStyle: const TextStyle(color: Color(0xFF8492A1)),
+        hintStyle: const TextStyle(color: darkMuted),
         prefixIconColor: darkMuted,
         suffixIconColor: darkMuted,
         border: OutlineInputBorder(
