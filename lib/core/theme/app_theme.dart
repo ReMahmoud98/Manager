@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class AppTheme {
   static const Color ink = Color(0xFF253244);
-  static const Color muted = Color(0xFF718096);
+  static const Color muted = Color(0xFF667085);
   static const Color primary = Color(0xFF526A83);
   static const Color canvas = Color(0xFFF5F6F8);
   static const Color line = Color(0xFFE5E9EF);
