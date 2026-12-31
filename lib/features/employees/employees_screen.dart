@@ -458,9 +458,21 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 controller: _searchController,
                                 textInputAction: TextInputAction.search,
                                 onChanged: (_) => setState(() {}),
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   hintText: 'ابحث بالاسم أو الهاتف أو الوظيفة',
-                                  prefixIcon: Icon(Icons.search_rounded),
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffixIcon: _searchController.text.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          tooltip: 'مسح البحث',
+                                          onPressed: () => setState(
+                                            _searchController.clear,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                          ),
+                                        ),
                                   isDense: true,
                                 ),
                               ),
