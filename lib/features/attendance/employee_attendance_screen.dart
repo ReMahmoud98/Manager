@@ -201,6 +201,8 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen> {
                             const SizedBox(height: 5),
                             Text(
                               'مرحبًا ${link.employeeName} • $_todayKey',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppTheme.muted,
                                 fontSize: 12,
@@ -252,6 +254,8 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen> {
                                                   : checkedOut
                                                       ? 'اكتمل دوام اليوم'
                                                       : 'تم تسجيل الحضور',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                 color: AppTheme.ink,
                                                 fontSize: 15,
@@ -380,6 +384,8 @@ class _TimeValue extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppTheme.ink,
               fontSize: 17,
