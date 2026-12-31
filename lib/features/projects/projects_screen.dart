@@ -521,10 +521,10 @@ class _ProjectCard extends StatelessWidget {
             ? AppTheme.softBlue
             : AppTheme.softAmber;
     final statusColor = isActive
-        ? const Color(0xFF58745F)
+        ? const Color(0xFF52745D)
         : isCompleted
             ? AppTheme.primary
-            : const Color(0xFF867552);
+            : const Color(0xFF6F5C3E);
 
     return Card(
       child: Padding(
