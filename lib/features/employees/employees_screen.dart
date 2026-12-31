@@ -833,12 +833,17 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 TextFormField(
                   controller: _phone,
                   keyboardType: TextInputType.phone,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  autofillHints: const [AutofillHints.telephoneNumber],
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'رقم الهاتف'),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _jobTitle,
+                  textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(labelText: 'المسمى الوظيفي'),
                   validator: (value) =>
@@ -904,6 +909,10 @@ class _RevokeEmployeeInviteDialogState
             controller: _email,
             autofocus: true,
             keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.none,
+            autofillHints: const [AutofillHints.email],
             textInputAction: TextInputAction.done,
             decoration: const InputDecoration(
               labelText: 'البريد الإلكتروني الذي استلم الدعوة',
@@ -995,6 +1004,10 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'البريد الإلكتروني',
@@ -1011,6 +1024,10 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
                 TextFormField(
                   controller: _phone,
                   keyboardType: TextInputType.phone,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  autofillHints: const [AutofillHints.telephoneNumber],
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'رقم الهاتف (اختياري)',
@@ -1019,6 +1036,7 @@ class _EmployeeInviteDialogState extends State<_EmployeeInviteDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _jobTitle,
+                  textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(
                     labelText: 'المسمى الوظيفي',
