@@ -700,8 +700,27 @@ class _PayrollDialogState extends State<_PayrollDialog> {
     super.dispose();
   }
 
+  String _normalizeAmount(String value) {
+    const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+    const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+
+    return value
+        .replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
+          final digit = match.group(0)!;
+          final arabicIndex = arabicDigits.indexOf(digit);
+          final index = arabicIndex >= 0
+              ? arabicIndex
+              : persianDigits.indexOf(digit);
+          return index.toString();
+        })
+        .replaceAll('٫', '.')
+        .replaceAll('٬', '')
+        .replaceAll(',', '.')
+        .trim();
+  }
+
   int? _parseCents(String value) {
-    final normalized = value.trim().replaceAll(',', '.');
+    final normalized = _normalizeAmount(value);
     final amount = double.tryParse(normalized);
     if (amount == null ||
         !amount.isFinite ||
